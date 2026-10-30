@@ -1,0 +1,6 @@
+{
+  "name": "101水果碗園遊會結帳系統",
+  "description": "「101水果碗，任你吃」園遊會專用結帳與攤位管理系統，提供組長即時快速收銀結算與管理員商品維護、支出記錄、全場流水帳 audit 與損益結算功能。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
