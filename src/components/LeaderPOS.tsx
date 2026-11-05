@@ -22,8 +22,14 @@ import {
   Ticket,
   Check,
   AlertCircle,
+  ScanLine,
 } from 'lucide-react';
 import { FruitBowlSvg } from './FruitBowlSvg';
+import { CustomerOrderPanel } from './CustomerOrderPanel';
+import {
+  completeCustomerOrder,
+  type CustomerOrder,
+} from '../services/customerOrderService';
 
 interface LeaderPOSProps {
   products: ProductItem[];
@@ -49,7 +55,9 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [cashReceivedInput, setCashReceivedInput] = useState<string>('');
   const [orderNote, setOrderNote] = useState<string>('');
-  const [activeMobileView, setActiveMobileView] = useState<'pos' | 'history'>('pos');
+  const [activeMobileView, setActiveMobileView] = useState<'pos' | 'history' | 'customer'>('pos');
+  // 由「顧客自助單」帶入的點單（結帳後會標記為已完成）
+  const [linkedCustomerOrder, setLinkedCustomerOrder] = useState<CustomerOrder | null>(null);
   const [showMobileCartModal, setShowMobileCartModal] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -117,6 +125,26 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
     setCart([]);
     setCashReceivedInput('');
     setOrderNote('');
+    setLinkedCustomerOrder(null);
+  };
+
+  /** 把顧客自助單帶入購物車並切回收銀檯 */
+  const handleLoadCustomerOrder = (order: CustomerOrder) => {
+    const nextCart: CartItem[] = order.items.map((item) => ({
+      productId: item.productId,
+      productName: item.productName,
+      price: item.price,
+      quantity: item.quantity,
+      category: products.find((p) => p.id === item.productId)?.category ?? 'bowl',
+    }));
+
+    sounds.playTap();
+    setCart(nextCart);
+    setLinkedCustomerOrder(order);
+    setCashReceivedInput('');
+    setOrderNote(order.note ?? '');
+    setActiveMobileView('pos');
+    showToast(`已帶入顧客自助單 ${order.code}，收款後按確認出單即可`);
   };
 
   const handleQuickCash = (amount: number | 'exact') => {
@@ -154,6 +182,15 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
         note: orderNote.trim() || undefined,
         status: 'completed',
       });
+
+      // 若這筆是由顧客自助單帶入，結帳後將該自助單標記完成
+      if (linkedCustomerOrder) {
+        try {
+          await completeCustomerOrder(linkedCustomerOrder.id, newTx.id, currentUser.id);
+        } catch (err) {
+          console.error('標記顧客自助單狀態失敗', err);
+        }
+      }
 
       sounds.playSuccess();
       showToast(`結帳完成 [單號 ${newTx.orderNumber}] 應找零 NT$${changeGiven}`);
@@ -238,6 +275,17 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
             點單收銀檯
           </button>
           <button
+            onClick={() => setActiveMobileView('customer')}
+            className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold transition-all min-h-[40px] flex items-center justify-center gap-1 ${
+              activeMobileView === 'customer'
+                ? 'bg-zinc-900 text-white shadow-2xs font-bold'
+                : 'text-stone-600 hover:text-zinc-900 hover:bg-stone-50'
+            }`}
+          >
+            <ScanLine className="w-3.5 h-3.5" />
+            <span>顧客自助單</span>
+          </button>
+          <button
             onClick={() => setActiveMobileView('history')}
             className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold transition-all min-h-[40px] flex items-center justify-center gap-1 ${
               activeMobileView === 'history'
@@ -246,10 +294,15 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>窗口流水清單 ({myTransactions.length})</span>
+            <span>流水清單 ({myTransactions.length})</span>
           </button>
         </div>
       </div>
+
+      {/* VIEW C: CUSTOMER SELF-SERVICE ORDERS */}
+      {activeMobileView === 'customer' && (
+        <CustomerOrderPanel onLoadIntoCart={handleLoadCustomerOrder} />
+      )}
 
       {/* VIEW A: CASHIER POS */}
       {activeMobileView === 'pos' && (
@@ -305,16 +358,23 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
                     const inCartQty = inCartItem?.quantity || 0;
 
                     return (
-                      <button
+                      <div
                         key={product.id}
-                        disabled={!product.isAvailable}
-                        onClick={() => handleAddToCart(product)}
-                        className={`relative p-3.5 rounded-2xl text-left transition-all border flex flex-col justify-between active:scale-[0.98] min-h-[110px] sm:min-h-[120px] ${
+                        role="button"
+                        tabIndex={product.isAvailable ? 0 : -1}
+                        aria-disabled={!product.isAvailable}
+                        onClick={() => {
+                          if (product.isAvailable) handleAddToCart(product);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && product.isAvailable) handleAddToCart(product);
+                        }}
+                        className={`relative p-3.5 rounded-2xl text-left transition-all border flex flex-col justify-between min-h-[110px] sm:min-h-[120px] ${
                           !product.isAvailable
                             ? 'bg-stone-100 border-stone-200 opacity-50 cursor-not-allowed'
                             : inCartQty > 0
                             ? 'bg-stone-100/80 border-zinc-900 ring-1 ring-zinc-900 shadow-2xs'
-                            : 'bg-white border-stone-200 shadow-2xs hover:border-zinc-400'
+                            : 'bg-white border-stone-200 shadow-2xs hover:border-zinc-400 active:scale-[0.98]'
                         }`}
                       >
                         <div>
@@ -335,7 +395,7 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
                           )}
                         </div>
 
-                        <div className="flex items-end justify-between mt-2 pt-2 border-t border-stone-100">
+                        <div className="flex items-end justify-between gap-1 mt-2 pt-2 border-t border-stone-100">
                           <span className="text-sm sm:text-base font-bold text-zinc-900 font-mono tabular-nums">
                             NT${product.price}
                           </span>
@@ -343,16 +403,45 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
                           {!product.isAvailable ? (
                             <span className="text-[10px] font-semibold text-stone-400">售完</span>
                           ) : inCartQty > 0 ? (
-                            <div className="w-6 h-6 rounded-full bg-zinc-900 text-white font-bold text-xs flex items-center justify-center">
-                              {inCartQty}
+                            /* 已在點單中：可直接在菜單上增減數量 */
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                aria-label={`減少 ${product.name}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleUpdateQty(product.id, -1);
+                                }}
+                                className="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-stone-300 text-stone-700 active:bg-stone-100"
+                              >
+                                {inCartQty === 1 ? (
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Minus className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                              <span className="w-7 text-center text-sm font-bold font-mono tabular-nums text-zinc-900">
+                                {inCartQty}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`增加 ${product.name}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleAddToCart(product);
+                                }}
+                                className="w-8 h-8 flex items-center justify-center rounded-lg bg-zinc-900 text-white active:bg-zinc-800"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
                             </div>
                           ) : (
-                            <div className="w-6 h-6 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center">
+                            <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center">
                               <Plus className="w-3.5 h-3.5" />
                             </div>
                           )}
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>

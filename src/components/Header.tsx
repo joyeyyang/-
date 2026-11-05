@@ -1,23 +1,40 @@
 import React, { useState } from 'react';
 import { UserProfile, FinancialSummary } from '../types';
-import { SYSTEM_USERS } from '../data/users';
-import { ChevronDown, ShieldCheck, User, Check, ShoppingBag, LayoutDashboard } from 'lucide-react';
+import {
+  ChevronDown,
+  ShieldCheck,
+  User,
+  Check,
+  LayoutDashboard,
+  LogOut,
+  ShoppingBag,
+} from 'lucide-react';
 import { FruitBowlSvg } from './FruitBowlSvg';
 
 interface HeaderProps {
   currentView: 'pos' | 'admin';
   onViewChange: (view: 'pos' | 'admin') => void;
   currentUser: UserProfile;
-  onSwitchUser: (user: UserProfile) => void;
   summary: FinancialSummary;
+  /** 本機示範模式：可切換操作身份 */
+  onSwitchUser?: (user: UserProfile) => void;
+  /** 本機示範模式：可切換的身份清單 */
+  users?: UserProfile[];
+  /** 登入模式：登出 */
+  onSignOut?: () => void;
+  /** 是否顯示「管理員監看」分頁 */
+  canAccessAdmin?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   currentView,
   onViewChange,
   currentUser,
-  onSwitchUser,
   summary,
+  onSwitchUser,
+  users,
+  onSignOut,
+  canAccessAdmin = true,
 }) => {
   const [showUserDropdown, setShowUserDropdown] = useState(false);
 
@@ -56,20 +73,22 @@ export const Header: React.FC<HeaderProps> = ({
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>組長結帳</span>
           </button>
-          <button
-            onClick={() => onViewChange('admin')}
-            className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap min-h-[36px] ${
-              currentView === 'admin'
-                ? 'bg-zinc-900 text-white shadow-2xs font-bold'
-                : 'text-stone-600 hover:text-zinc-900'
-            }`}
-          >
-            <LayoutDashboard className="w-3.5 h-3.5" />
-            <span>管理員監看</span>
-          </button>
+          {canAccessAdmin && (
+            <button
+              onClick={() => onViewChange('admin')}
+              className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap min-h-[36px] ${
+                currentView === 'admin'
+                  ? 'bg-zinc-900 text-white shadow-2xs font-bold'
+                  : 'text-stone-600 hover:text-zinc-900'
+              }`}
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span>管理員監看</span>
+            </button>
+          )}
         </nav>
 
-        {/* User Switcher (Monochrome clean trigger) */}
+        {/* Account / Identity menu */}
         <div className="relative shrink-0">
           <button
             onClick={() => setShowUserDropdown(!showUserDropdown)}
@@ -90,52 +109,80 @@ export const Header: React.FC<HeaderProps> = ({
             <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
           </button>
 
-          {/* User Switcher Dropdown */}
           {showUserDropdown && (
             <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-stone-200 p-2 z-50 animate-fade-in">
-              <div className="px-3 py-2 border-b border-stone-100 mb-1">
-                <p className="text-xs font-bold text-zinc-900">切換操作身份</p>
-                <p className="text-[10px] text-stone-500">
-                  組長專注收銀且僅能查閱流水帳；管理員具備監看權限。
-                </p>
-              </div>
+              {users && onSwitchUser ? (
+                <>
+                  <div className="px-3 py-2 border-b border-stone-100 mb-1">
+                    <p className="text-xs font-bold text-zinc-900">切換操作身份</p>
+                    <p className="text-[10px] text-stone-500">
+                      本機示範模式（未連接 Supabase 登入）。
+                    </p>
+                  </div>
 
-              <div className="space-y-1">
-                {SYSTEM_USERS.map((u) => {
-                  const isSelected = u.id === currentUser.id;
-                  return (
-                    <button
-                      key={u.id}
-                      onClick={() => {
-                        onSwitchUser(u);
-                        setShowUserDropdown(false);
-                      }}
-                      className={`w-full flex items-center justify-between p-2 rounded-xl text-left transition-colors min-h-[44px] ${
-                        isSelected
-                          ? 'bg-stone-100 text-zinc-900 font-bold'
-                          : 'hover:bg-stone-50 text-stone-600'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div
-                          className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${u.avatarColor}`}
+                  <div className="space-y-1">
+                    {users.map((u) => {
+                      const isSelected = u.id === currentUser.id;
+                      return (
+                        <button
+                          key={u.id}
+                          onClick={() => {
+                            onSwitchUser(u);
+                            setShowUserDropdown(false);
+                          }}
+                          className={`w-full flex items-center justify-between p-2 rounded-xl text-left transition-colors min-h-[44px] ${
+                            isSelected
+                              ? 'bg-stone-100 text-zinc-900 font-bold'
+                              : 'hover:bg-stone-50 text-stone-600'
+                          }`}
                         >
-                          {u.role === 'admin' ? (
-                            <ShieldCheck className="w-4 h-4" />
-                          ) : (
-                            <User className="w-4 h-4" />
-                          )}
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold leading-tight">{u.name}</p>
-                          <p className="text-[10px] text-stone-500 leading-tight">{u.title}</p>
-                        </div>
-                      </div>
-                      {isSelected && <Check className="w-4 h-4 text-zinc-900" />}
+                          <div className="flex items-center gap-2">
+                            <div
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${u.avatarColor}`}
+                            >
+                              {u.role === 'admin' ? (
+                                <ShieldCheck className="w-4 h-4" />
+                              ) : (
+                                <User className="w-4 h-4" />
+                              )}
+                            </div>
+                            <div>
+                              <p className="text-xs font-bold leading-tight">{u.name}</p>
+                              <p className="text-[10px] text-stone-500 leading-tight">{u.title}</p>
+                            </div>
+                          </div>
+                          {isSelected && <Check className="w-4 h-4 text-zinc-900" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="px-3 py-2 border-b border-stone-100 mb-1 space-y-0.5">
+                    <p className="text-xs font-bold text-zinc-900">{currentUser.name}</p>
+                    {currentUser.email && (
+                      <p className="text-[10px] text-stone-500 break-all">{currentUser.email}</p>
+                    )}
+                    <p className="text-[10px] text-stone-500">
+                      {currentUser.role === 'admin' ? '管理員 · 全場審計與後台維護' : '組長 · 收銀（流水唯讀）'}
+                    </p>
+                  </div>
+
+                  {onSignOut && (
+                    <button
+                      onClick={() => {
+                        setShowUserDropdown(false);
+                        onSignOut();
+                      }}
+                      className="w-full flex items-center gap-2 p-2 rounded-xl text-left text-stone-600 hover:bg-stone-50 transition-colors min-h-[44px]"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span className="text-xs font-semibold">登出</span>
                     </button>
-                  );
-                })}
-              </div>
+                  )}
+                </>
+              )}
             </div>
           )}
         </div>
@@ -152,14 +199,18 @@ export const Header: React.FC<HeaderProps> = ({
           <span>
             售出數量 <strong className="font-mono text-zinc-900 tabular-nums">{summary.totalBowlsSold}</strong> 份
           </span>
-          <span aria-hidden="true" className="text-stone-300">·</span>
-          <span>
-            進貨支出 <strong className="font-mono text-zinc-600 tabular-nums">NT${summary.totalExpenses}</strong>
-          </span>
-          <span aria-hidden="true" className="text-stone-300">·</span>
-          <span>
-            目前淨利 <strong className="font-mono text-zinc-900 font-bold tabular-nums">NT${summary.netProfit}</strong>
-          </span>
+          {canAccessAdmin && (
+            <>
+              <span aria-hidden="true" className="text-stone-300">·</span>
+              <span>
+                進貨支出 <strong className="font-mono text-zinc-600 tabular-nums">NT${summary.totalExpenses}</strong>
+              </span>
+              <span aria-hidden="true" className="text-stone-300">·</span>
+              <span>
+                目前淨利 <strong className="font-mono text-zinc-900 font-bold tabular-nums">NT${summary.netProfit}</strong>
+              </span>
+            </>
+          )}
         </div>
 
         <div className="text-[10px] sm:text-xs text-stone-500 whitespace-nowrap shrink-0">

@@ -1,11 +1,20 @@
 export type UserRole = 'admin' | 'leader';
 
 export interface UserProfile {
+  /** staff.id（本機示範模式則為固定字串） */
   id: string;
+  /** Supabase auth.users.id（本機示範模式為 undefined） */
+  authUserId?: string;
+  /** 登入用的 Google 帳號 */
+  email?: string;
   name: string;
   role: UserRole;
   title: string;
+  /** 例如「1號結帳窗口」 */
+  windowNo?: string;
   avatarColor: string;
+  /** 停用的帳號不可登入 */
+  isActive?: boolean;
 }
 
 export type ProductCategory = 'bowl' | 'addon' | 'beverage';

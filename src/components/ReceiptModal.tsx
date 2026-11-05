@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Transaction } from '../types';
 import { Printer, X, Check } from 'lucide-react';
 import { FruitBowlSvg } from './FruitBowlSvg';
@@ -9,10 +10,42 @@ interface ReceiptModalProps {
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose }) => {
+  // 收據以 Portal 掛到 body，列印時才能用 display:none 把整個 App 排除
+  const [portalRoot] = useState(() => {
+    const el = document.createElement('div');
+    el.id = 'print-root';
+    return el;
+  });
+
+  useEffect(() => {
+    document.body.appendChild(portalRoot);
+    return () => {
+      document.body.removeChild(portalRoot);
+    };
+  }, [portalRoot]);
+
   if (!transaction) return null;
 
   const handlePrint = () => {
-    window.print();
+    const previousTitle = document.title;
+    const stamp = new Date(transaction.timestamp)
+      .toLocaleString('zh-TW', { hour12: false })
+      .replace(/[\\/:]/g, '-');
+
+    // 讓「另存為 PDF」的預設檔名可直接辨識
+    document.title = `${transaction.orderNumber}_${stamp}`;
+    const restore = () => {
+      document.title = previousTitle;
+      window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+
+    try {
+      window.print();
+    } catch (err) {
+      console.error('列印失敗', err);
+      restore();
+    }
   };
 
   const paymentLabel =
@@ -22,9 +55,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
       ? '園遊會點券'
       : '行動支付';
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
-      <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-200 flex flex-col max-h-[90vh]">
+  return createPortal(
+    <div className="receipt-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
+      <div
+        id="receipt-print-area"
+        className="print-exact bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-200 flex flex-col max-h-[90vh]"
+      >
         {/* Header Icon */}
         <div className="flex items-center justify-between pb-3 border-b border-stone-100">
           <div className="flex items-center gap-2">
@@ -35,14 +71,15 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
           </div>
           <button
             onClick={onClose}
-            className="text-stone-400 hover:text-zinc-900 p-1 rounded-lg transition-colors"
+            aria-label="關閉"
+            className="no-print text-stone-400 hover:text-zinc-900 p-1 rounded-lg transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Receipt Content - Clean Monospace Paper Styling */}
-        <div className="overflow-y-auto py-4 space-y-3 font-mono text-xs">
+        <div className="receipt-scroll overflow-y-auto py-4 space-y-3 font-mono text-xs">
           <div className="text-center pb-2 border-b border-dashed border-stone-300">
             <div className="w-8 h-8 mx-auto mb-1 text-zinc-900">
               <FruitBowlSvg size={32} className="w-8 h-8 mx-auto" />
@@ -109,7 +146,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
         </div>
 
         {/* Buttons */}
-        <div className="flex gap-2 pt-2 border-t border-stone-100">
+        <div className="no-print flex gap-2 pt-2 border-t border-stone-100">
           <button
             onClick={handlePrint}
             className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 border border-stone-200 rounded-xl text-stone-700 text-xs font-semibold hover:bg-stone-50 transition-colors"
@@ -125,6 +162,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    portalRoot
   );
 };

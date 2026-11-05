@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   ProductItem,
   Transaction,
   ExpenseItem,
   FinancialSummary,
   UserProfile,
+  UserRole,
   ExpenseCategory,
   ProductCategory,
 } from '../types';
@@ -29,6 +30,13 @@ import {
   RotateCcw,
   Sparkle,
   Check,
+  Users,
+  ShieldCheck,
+  UserRound,
+  MailPlus,
+  Ban,
+  CircleCheck,
+  Hourglass,
 } from 'lucide-react';
 
 interface AdminPortalProps {
@@ -55,7 +63,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   onViewReceipt,
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'cashflow' | 'sales_breakdown' | 'products' | 'expenses' | 'settlement'
+    'cashflow' | 'sales_breakdown' | 'products' | 'expenses' | 'settlement' | 'staff'
   >('cashflow');
 
   // Product Form State
@@ -102,6 +110,85 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const showNotice = (msg: string) => {
     setFeedback(msg);
     setTimeout(() => setFeedback(null), 3000);
+  };
+
+  // ==================== 人員與權限 ====================
+  const [staffList, setStaffList] = useState<UserProfile[]>([]);
+  const [staffBusy, setStaffBusy] = useState(false);
+  const [showStaffModal, setShowStaffModal] = useState(false);
+  const [staffForm, setStaffForm] = useState<{
+    email: string;
+    name: string;
+    role: UserRole;
+    windowNo: string;
+  }>({ email: '', name: '', role: 'leader', windowNo: '' });
+
+  const loadStaff = useCallback(async () => {
+    try {
+      setStaffList(await storeService.getStaff());
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : '讀取人員名單失敗');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'staff') loadStaff();
+  }, [activeTab, loadStaff]);
+
+  const handleSaveStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!staffForm.email.trim() || !staffForm.name.trim()) return;
+
+    setStaffBusy(true);
+    try {
+      await storeService.addStaff({
+        email: staffForm.email.trim().toLowerCase(),
+        name: staffForm.name.trim(),
+        role: staffForm.role,
+        windowNo: staffForm.windowNo.trim() || undefined,
+      });
+      setShowStaffModal(false);
+      setStaffForm({ email: '', name: '', role: 'leader', windowNo: '' });
+      showNotice('已加入人員，對方用該 Google 帳號登入即可使用');
+      await loadStaff();
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : '新增人員失敗');
+    } finally {
+      setStaffBusy(false);
+    }
+  };
+
+  const handleChangeRole = async (staff: UserProfile, role: UserRole) => {
+    try {
+      await storeService.updateStaff(staff.id, { role });
+      showNotice(`${staff.name} 已設為${role === 'admin' ? '管理員' : '組長'}`);
+      await loadStaff();
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : '更新角色失敗');
+    }
+  };
+
+  const handleToggleStaffActive = async (staff: UserProfile) => {
+    const nextActive = staff.isActive === false;
+    try {
+      await storeService.updateStaff(staff.id, { isActive: nextActive });
+      showNotice(nextActive ? `${staff.name} 已重新啟用` : `${staff.name} 已停用`);
+      await loadStaff();
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : '更新狀態失敗');
+    }
+  };
+
+  const handleDeleteStaff = async (staff: UserProfile) => {
+    if (!window.confirm(`確定要將「${staff.name}」從人員名單移除嗎？`)) return;
+    try {
+      await storeService.deleteStaff(staff.id);
+      showNotice('已移除人員');
+      await loadStaff();
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : '移除人員失敗');
+    }
   };
 
   // 1. Compute itemized sales detail (總共銷售出了什麼的明細)
@@ -462,6 +549,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           { id: 'products', label: '商品與價錢', icon: Package },
           { id: 'expenses', label: '進貨支出', icon: DollarSign },
           { id: 'settlement', label: '損益看板', icon: PieChart },
+          { id: 'staff', label: '人員與權限', icon: Users },
         ].map((tab) => {
           const Icon = tab.icon;
           return (
@@ -891,6 +979,145 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         </div>
       )}
 
+      {/* ==================== VIEW 6: STAFF & PERMISSIONS ==================== */}
+      {activeTab === 'staff' && (
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-stone-200">
+            <div>
+              <h2 className="text-sm font-bold text-zinc-900">人員與權限</h2>
+              <p className="text-[11px] text-stone-500">
+                輸入對方的 <strong>Google 帳號</strong>即可加入；對方首次登入後自動生效。
+              </p>
+            </div>
+            <button
+              onClick={() => setShowStaffModal(true)}
+              className="flex items-center gap-1 px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition-colors shadow-2xs min-h-[38px] self-start sm:self-auto"
+            >
+              <MailPlus className="w-4 h-4" />
+              <span>新增人員</span>
+            </button>
+          </div>
+
+          {staffList.length === 0 ? (
+            <div className="bg-white rounded-3xl p-8 border border-stone-200 text-center space-y-2">
+              <p className="text-xs text-stone-500">尚未建立任何人員</p>
+              <p className="text-[11px] text-stone-400">
+                點擊【新增人員】輸入組長或管理員的 Google 帳號。
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {staffList.map((staff) => {
+                const isBound = Boolean(staff.authUserId);
+                const isActive = staff.isActive !== false;
+                return (
+                  <div
+                    key={staff.id}
+                    className={`bg-white rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center gap-3 ${
+                      isActive ? 'border-stone-200' : 'border-stone-200 bg-stone-50/60'
+                    }`}
+                  >
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        isActive ? staff.avatarColor : 'bg-stone-300 text-white'
+                      }`}
+                    >
+                      {staff.role === 'admin' ? (
+                        <ShieldCheck className="w-4 h-4" />
+                      ) : (
+                        <UserRound className="w-4 h-4" />
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-xs font-bold text-zinc-900">{staff.name}</p>
+                        <span
+                          className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
+                            staff.role === 'admin'
+                              ? 'bg-zinc-900 text-white'
+                              : 'bg-stone-100 text-stone-700'
+                          }`}
+                        >
+                          {staff.role === 'admin' ? '管理員' : '組長'}
+                        </span>
+                        {!isActive ? (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-md font-semibold bg-stone-200 text-stone-600 flex items-center gap-1">
+                            <Ban className="w-3 h-3" />
+                            已停用
+                          </span>
+                        ) : isBound ? (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-md font-semibold bg-emerald-50 text-emerald-700 flex items-center gap-1">
+                            <CircleCheck className="w-3 h-3" />
+                            已綁定
+                          </span>
+                        ) : (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-md font-semibold bg-amber-50 text-amber-700 flex items-center gap-1">
+                            <Hourglass className="w-3 h-3" />
+                            待首次登入
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-stone-500 font-mono break-all mt-0.5">
+                        {staff.email}
+                      </p>
+                      {staff.windowNo && (
+                        <p className="text-[10px] text-stone-400 mt-0.5">{staff.windowNo}</p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                      <div className="flex items-center p-0.5 bg-stone-100 rounded-xl">
+                        <button
+                          onClick={() => handleChangeRole(staff, 'leader')}
+                          disabled={staff.role === 'leader'}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold min-h-[30px] ${
+                            staff.role === 'leader'
+                              ? 'bg-white text-zinc-900 shadow-2xs font-bold'
+                              : 'text-stone-600'
+                          }`}
+                        >
+                          組長
+                        </button>
+                        <button
+                          onClick={() => handleChangeRole(staff, 'admin')}
+                          disabled={staff.role === 'admin'}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold min-h-[30px] ${
+                            staff.role === 'admin'
+                              ? 'bg-white text-zinc-900 shadow-2xs font-bold'
+                              : 'text-stone-600'
+                          }`}
+                        >
+                          管理員
+                        </button>
+                      </div>
+
+                      <button
+                        onClick={() => handleToggleStaffActive(staff)}
+                        className="px-2.5 py-1.5 border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-lg text-[11px] font-semibold min-h-[30px]"
+                      >
+                        {isActive ? '停用' : '啟用'}
+                      </button>
+                      <button
+                        onClick={() => handleDeleteStaff(staff)}
+                        className="px-2.5 py-1.5 border border-stone-200 hover:bg-stone-50 text-stone-500 rounded-lg min-h-[30px] flex items-center"
+                        aria-label={`移除 ${staff.name}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <p className="text-[11px] text-stone-400 px-1">
+            提示：帳號狀態為「待首次登入」代表對方還沒用該 Google 帳號登入過，登入後會自動綁定並生效。
+          </p>
+        </div>
+      )}
+
       {/* ==================== VIEW 5: SETTLEMENT & PROFIT / LOSS ==================== */}
       {activeTab === 'settlement' && (
         <div className="space-y-4">
@@ -1087,6 +1314,109 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   className="flex-1 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl font-bold shadow-2xs"
                 >
                   確認登錄
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== ADD STAFF MODAL (以 Google 帳號加入) ==================== */}
+      {showStaffModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+              <div>
+                <h3 className="font-bold text-zinc-900 text-base">新增人員</h3>
+                <p className="text-[11px] text-stone-500">
+                  輸入對方登入時使用的 Google 帳號即可
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowStaffModal(false)}
+                className="text-stone-400 hover:text-zinc-900 p-1 rounded-lg transition-colors"
+                aria-label="關閉"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveStaff} className="pt-4 space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1">
+                  Google 帳號 (Email)
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={staffForm.email}
+                  onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
+                  placeholder="leader.ming@gmail.com"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-xl text-sm text-zinc-900 focus:outline-none focus:border-zinc-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1">
+                  顯示名稱
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={staffForm.name}
+                  onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })}
+                  placeholder="小明組長"
+                  className="w-full px-3 py-2 border border-stone-200 rounded-xl text-sm text-zinc-900 focus:outline-none focus:border-zinc-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">角色</label>
+                  <select
+                    value={staffForm.role}
+                    onChange={(e) =>
+                      setStaffForm({ ...staffForm, role: e.target.value as UserRole })
+                    }
+                    className="w-full px-3 py-2 border border-stone-200 rounded-xl text-sm text-zinc-900 focus:outline-none focus:border-zinc-500"
+                  >
+                    <option value="leader">組長</option>
+                    <option value="admin">管理員</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">
+                    窗口（選填）
+                  </label>
+                  <input
+                    type="text"
+                    value={staffForm.windowNo}
+                    onChange={(e) => setStaffForm({ ...staffForm, windowNo: e.target.value })}
+                    placeholder="1號結帳窗口"
+                    className="w-full px-3 py-2 border border-stone-200 rounded-xl text-sm text-zinc-900 focus:outline-none focus:border-zinc-500"
+                  />
+                </div>
+              </div>
+
+              <p className="text-[11px] text-stone-500 leading-relaxed bg-stone-50 border border-stone-200 rounded-xl p-2.5">
+                加入後對方會顯示「待首次登入」；他用自己的 Google 帳號登入一次後就會自動綁定並取得權限。
+              </p>
+
+              <div className="flex gap-2 pt-2 border-t border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => setShowStaffModal(false)}
+                  className="flex-1 py-2.5 border border-stone-200 rounded-xl text-stone-600 text-xs font-semibold hover:bg-stone-50"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  disabled={staffBusy}
+                  className="flex-1 py-2.5 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-2xs"
+                >
+                  {staffBusy ? '加入中…' : '確認加入'}
                 </button>
               </div>
             </form>
