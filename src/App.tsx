@@ -245,7 +245,7 @@ function BoothApp({ currentUser, onSignOut, users, onSwitchUser }: BoothAppProps
       <footer className="bg-white border-t border-stone-200 py-5 text-center text-xs text-stone-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="font-medium text-stone-700">
-            101 水果碗 · 園遊會即時收銀與管理員監看系統
+            101水果碗任你吃啊 · 園遊會即時收銀與管理員監看系統
           </p>
           <p className="text-[11px] text-stone-400">
             組長快速收銀 (唯讀紀錄) · 管理員全場收支流水帳 (有收入也有支出) · 損益即時對帳

@@ -52,7 +52,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="text-left leading-none"
           >
             <span className="text-sm sm:text-base font-bold tracking-tight text-zinc-900 hover:text-stone-600 transition-colors block">
-              101 水果碗
+              101水果碗任你吃啊
             </span>
             <span className="text-[10px] text-stone-500 font-medium hidden sm:block tracking-widest uppercase">
               園遊會結帳系統

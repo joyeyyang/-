@@ -1,5 +1,5 @@
 /**
- * 101水果碗 園遊會結帳系統 - 資料庫介面與存取服務 (Repository / Service Adapter)
+ * 101水果碗任你吃啊 園遊會結帳系統 - 資料庫介面與存取服務 (Repository / Service Adapter)
  *
  * 依使用者需求：
  * 1. 資料庫介面保留於服務層 (IStoreService)，前端不展示資料庫細節。

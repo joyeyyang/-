@@ -85,7 +85,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ transaction, onClose
               <FruitBowlSvg size={32} className="w-8 h-8 mx-auto" />
             </div>
             <p className="font-bold text-sm text-zinc-900 font-sans tracking-wide">
-              101 水果碗
+              101水果碗任你吃啊
             </p>
             <p className="text-stone-500 font-sans text-[11px]">即時結帳收據聯</p>
             <p className="text-stone-400 mt-1 font-mono">單號：{transaction.orderNumber}</p>
