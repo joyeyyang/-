@@ -460,7 +460,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     link.setAttribute('href', url);
     link.setAttribute(
       'download',
-      `101水果碗園遊會收支流水帳_${new Date().toISOString().slice(0, 10)}.csv`
+      `101水果碗任你吃啊園遊會收支流水帳_${new Date().toISOString().slice(0, 10)}.csv`
     );
     document.body.appendChild(link);
     link.click();
