@@ -132,7 +132,7 @@ export const CustomerOrderPage: React.FC = () => {
             <FruitBowlSvg size={26} className="w-6 h-6 text-stone-200" />
           </div>
           <div className="flex-1">
-            <p className="text-[10px] uppercase tracking-widest text-stone-400">101 水果碗</p>
+            <p className="text-[10px] uppercase tracking-widest text-stone-400">101水果碗任你吃啊</p>
             <h1 className="text-lg font-bold tracking-tight text-white">自助點餐</h1>
           </div>
         </div>
@@ -341,7 +341,7 @@ export const CustomerOrderPage: React.FC = () => {
       )}
 
       <footer className="py-6 text-center text-[11px] text-stone-400">
-        101 水果碗 · 園遊會自助點餐
+        101水果碗任你吃啊 · 園遊會自助點餐
       </footer>
     </div>
   );
