@@ -44,9 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Brand Wordmark with SVG Minimalist Fruit Bowl */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="w-8 h-8 rounded-xl bg-zinc-900 flex items-center justify-center text-white shadow-2xs">
-            <FruitBowlSvg size={20} className="w-5 h-5 text-stone-100" />
-          </div>
+          <FruitBowlSvg size={32} className="w-8 h-8 rounded-xl shadow-2xs" />
           <button
             onClick={() => onViewChange('pos')}
             className="text-left leading-none"
