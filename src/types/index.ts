@@ -17,7 +17,7 @@ export interface UserProfile {
   isActive?: boolean;
 }
 
-export type ProductCategory = 'bowl' | 'addon' | 'beverage';
+export type ProductCategory = 'bowl' | 'addon' | 'beverage' | 'other';
 
 export interface ProductItem {
   id: string;
@@ -88,3 +88,4 @@ export interface FinancialSummary {
   leaderStats: Record<string, { name: string; count: number; revenue: number }>;
   productStats: Record<string, { name: string; count: number; revenue: number }>;
 }
+
