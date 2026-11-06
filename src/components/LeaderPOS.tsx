@@ -17,7 +17,6 @@ import {
   PackagePlus,
   ChevronUp,
   X,
-  CreditCard,
   Banknote,
   Ticket,
   Check,
@@ -519,11 +518,10 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
                 />
 
                 {/* Payment Selector */}
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-2 gap-1.5">
                   {[
                     { id: 'cash', label: '現金結帳' },
                     { id: 'voucher', label: '園遊券' },
-                    { id: 'linepay', label: '行動支付' },
                   ].map((m) => (
                     <button
                       key={m.id}
@@ -688,11 +686,10 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
                   className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
                 />
 
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-2 gap-1.5">
                   {[
                     { id: 'cash', label: '現金結帳', icon: Banknote },
                     { id: 'voucher', label: '園遊券', icon: Ticket },
-                    { id: 'linepay', label: '行動支付', icon: CreditCard },
                   ].map((m) => (
                     <button
                       key={m.id}
