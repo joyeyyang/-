@@ -230,9 +230,7 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
       <div className="bg-zinc-900 text-stone-100 rounded-3xl p-5 sm:p-6 shadow-sm border border-zinc-800 relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center shrink-0 text-stone-200">
-              <FruitBowlSvg size={36} className="w-9 h-9 text-stone-300" />
-            </div>
+            <FruitBowlSvg size={56} className="w-14 h-14 rounded-2xl shrink-0" />
             <div>
               <div className="flex items-center gap-2 mb-0.5">
                 <span className="text-[10px] uppercase tracking-wider font-semibold text-stone-400 bg-zinc-800 px-2 py-0.5 rounded">
@@ -309,9 +307,7 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
         <>
           {products.length === 0 ? (
             <div className="bg-white rounded-3xl p-8 border border-stone-200 text-center space-y-4 shadow-2xs my-4">
-              <div className="w-14 h-14 rounded-2xl bg-stone-100 text-stone-600 flex items-center justify-center mx-auto border border-stone-200">
-                <FruitBowlSvg size={32} className="w-8 h-8 text-stone-700" />
-              </div>
+              <FruitBowlSvg size={56} className="w-14 h-14 rounded-2xl mx-auto border border-stone-200" />
               <h3 className="text-base font-bold text-zinc-900">
                 目前攤位菜單尚未建立品項
               </h3>
