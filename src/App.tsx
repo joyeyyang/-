@@ -15,6 +15,7 @@ import { AdminPortal } from './components/AdminPortal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { EditTransactionModal } from './components/EditTransactionModal';
 import { VoidTransactionModal } from './components/VoidTransactionModal';
+import { DeleteTransactionModal } from './components/DeleteTransactionModal';
 import { LoginScreen } from './components/LoginScreen';
 import { ShieldCheck, ArrowRight, Lock, Loader2 } from 'lucide-react';
 
@@ -94,6 +95,7 @@ function BoothApp({ currentUser, onSignOut, users, onSwitchUser }: BoothAppProps
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [voidingTx, setVoidingTx] = useState<Transaction | null>(null);
+  const [deletingTx, setDeletingTx] = useState<Transaction | null>(null);
 
   const isAdmin = currentUser.role === 'admin';
 
@@ -146,6 +148,11 @@ function BoothApp({ currentUser, onSignOut, users, onSwitchUser }: BoothAppProps
 
   const handleConfirmVoid = async (id: string, reason: string) => {
     await storeService.voidTransaction(id, reason, currentUser);
+    await reloadData();
+  };
+
+  const handleConfirmDelete = async (id: string) => {
+    await storeService.deleteTransaction(id);
     await reloadData();
   };
 
@@ -236,6 +243,7 @@ function BoothApp({ currentUser, onSignOut, users, onSwitchUser }: BoothAppProps
             onRefresh={reloadData}
             onEditTransaction={(tx) => setEditingTx(tx)}
             onVoidTransaction={(tx) => setVoidingTx(tx)}
+            onDeleteTransaction={(tx) => setDeletingTx(tx)}
             onViewReceipt={(tx) => setReceiptTx(tx)}
           />
         )}
@@ -271,6 +279,13 @@ function BoothApp({ currentUser, onSignOut, users, onSwitchUser }: BoothAppProps
         currentUser={currentUser}
         onClose={() => setVoidingTx(null)}
         onConfirmVoid={handleConfirmVoid}
+      />
+
+      {/* Delete Transaction Modal (Admin Only, 永久刪除) */}
+      <DeleteTransactionModal
+        transaction={deletingTx}
+        onClose={() => setDeletingTx(null)}
+        onConfirmDelete={handleConfirmDelete}
       />
     </div>
   );
