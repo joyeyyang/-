@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import nailongPoint from '../assets/images/nailong_point.png';
+import nailongPointUp from '../assets/images/nailong_point_up.png';
+import nailongPointDown from '../assets/images/nailong_point_down.png';
 
 /**
  * 自助點餐頁的奶龍操作教學（2026-11-07）。
@@ -79,18 +80,27 @@ export const OrderTutorial: React.FC<OrderTutorialProps> = ({ steps, storageKey,
   // 對話框位置：優先放目標下方，空間不夠放上方；無目標時置中下緣
   const viewportH = window.innerHeight;
   let bubbleStyle: React.CSSProperties;
+  let bubbleBelowTarget = false;
   if (rect) {
     const belowTop = rect.top + rect.height + SPOTLIGHT_PAD + 12;
-    bubbleStyle =
-      belowTop + 170 < viewportH
-        ? { top: belowTop, left: 16, right: 16 }
-        : { bottom: viewportH - rect.top + SPOTLIGHT_PAD + 12, left: 16, right: 16 };
+    bubbleBelowTarget = belowTop + 170 < viewportH;
+    bubbleStyle = bubbleBelowTarget
+      ? { top: belowTop, left: 16, right: 16 }
+      : { bottom: viewportH - rect.top + SPOTLIGHT_PAD + 12, left: 16, right: 16 };
   } else {
     bubbleStyle =
       step.mascotAnchor === 'center'
         ? { top: '38%', left: 16, right: 16 }
         : { bottom: 96, left: 16, right: 16 };
   }
+
+  // 奶龍指向實際目標：目標在對話框上方用「指斜上」素材並貼在對話框右上角；
+  // 目標在下方（或無目標、指向將出現的底部列）用「指斜下」素材貼右下角
+  const pointUp = bubbleBelowTarget;
+  const mascotSrc = pointUp ? nailongPointUp : nailongPointDown;
+  const mascotCls = pointUp
+    ? 'anim-peek-in absolute -right-3 -top-14 w-24 select-none drop-shadow-lg'
+    : 'anim-peek-in absolute -right-3 -bottom-10 w-24 select-none drop-shadow-lg';
 
   return (
     <div className="fixed inset-0 z-[70] pointer-events-none" role="dialog" aria-label="操作教學">
@@ -146,13 +156,13 @@ export const OrderTutorial: React.FC<OrderTutorialProps> = ({ steps, storageKey,
               </div>
             </div>
           </div>
-          {/* 奶龍從右緣探出指向左邊 */}
+          {/* 奶龍從右緣探出，手指朝向聚光目標 */}
           <img
-            src={nailongPoint}
+            src={mascotSrc}
             alt=""
             aria-hidden="true"
             draggable={false}
-            className="anim-peek-in absolute -right-2 -bottom-10 w-24 select-none drop-shadow-lg"
+            className={mascotCls}
           />
         </div>
       </div>
