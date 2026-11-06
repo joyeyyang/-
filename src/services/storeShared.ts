@@ -41,6 +41,8 @@ export interface IStoreService {
   addTransaction(tx: Omit<Transaction, 'id' | 'orderNumber' | 'timestamp'>): Promise<Transaction>;
   updateTransaction(id: string, updates: Partial<Transaction>, actor: UserProfile): Promise<Transaction>;
   voidTransaction(id: string, reason: string, actor: UserProfile): Promise<Transaction>;
+  /** 永久刪除交易（管理員專用；關聯的自助點單條碼紀錄會一併刪除，不可復原） */
+  deleteTransaction(id: string): Promise<void>;
 
   // 支出與花費操作 (管理員專用)
   getExpenses(): Promise<ExpenseItem[]>;
