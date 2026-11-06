@@ -193,6 +193,16 @@ export class LocalStorageStoreService implements IStoreService {
     return voided;
   }
 
+  public async deleteTransaction(id: string): Promise<void> {
+    const transactions = await this.getTransactions();
+    const filtered = transactions.filter((t) => t.id !== id);
+    if (filtered.length === transactions.length) {
+      throw new Error('找不到該筆交易紀錄');
+    }
+    localStorage.setItem(this.storageKeys.transactions, JSON.stringify(filtered));
+    this.notify();
+  }
+
   // 支出花費操作
   public async getExpenses(): Promise<ExpenseItem[]> {
     const raw = localStorage.getItem(this.storageKeys.expenses);
