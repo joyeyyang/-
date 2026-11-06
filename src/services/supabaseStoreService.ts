@@ -327,6 +327,23 @@ export class SupabaseStoreService implements IStoreService {
     return toTransaction(data as TransactionRow);
   }
 
+  /**
+   * 永久刪除交易（管理員專用）。
+   * 走資料庫 RPC delete_transaction：先刪參照此交易的自助點單、再刪交易，
+   * 整個函式在同一個資料庫交易中執行，失敗會整體 rollback，不留半套。
+   */
+  public async deleteTransaction(id: string): Promise<void> {
+    const { error } = await requireSupabase().rpc('delete_transaction', {
+      p_transaction_id: id,
+    });
+    if (error) {
+      if (error.code === 'PGRST202') {
+        throw new Error('正式站尚未套用刪除訂單所需的資料庫更新（migration），請先套用後再試');
+      }
+      throw new Error(`刪除交易失敗：${error.message}`);
+    }
+  }
+
   // 支出花費操作
   public async getExpenses(): Promise<ExpenseItem[]> {
     const { data, error } = await requireSupabase()
