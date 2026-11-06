@@ -129,9 +129,7 @@ export const CustomerOrderPage: React.FC = () => {
     <div className="min-h-screen bg-stone-50 text-stone-900 font-sans">
       <header className="bg-zinc-900 text-stone-100">
         <div className="max-w-3xl mx-auto px-4 py-5 flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center shrink-0">
-            <FruitBowlSvg size={26} className="w-6 h-6 text-stone-200" />
-          </div>
+          <FruitBowlSvg size={44} className="w-11 h-11 rounded-2xl shrink-0" />
           <div className="flex-1">
             <p className="text-[10px] uppercase tracking-widest text-stone-400">101水果碗任你吃啊</p>
             <h1 className="text-lg font-bold tracking-tight text-white">自助點餐</h1>
