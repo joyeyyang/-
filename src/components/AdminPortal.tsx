@@ -860,6 +860,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                             ? '經典水果碗'
                             : p.category === 'addon'
                             ? '特選加料'
+                            : p.category === 'other'
+                            ? '其他'
                             : '冷飲良品'}
                         </span>
                         <h3 className="font-bold text-zinc-900 text-sm">{p.name}</h3>
@@ -1211,6 +1213,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     <option value="bowl">經典水果碗</option>
                     <option value="addon">特選加料</option>
                     <option value="beverage">冷飲良品</option>
+                    <option value="other">其他</option>
                   </select>
                 </div>
               </div>
@@ -1426,3 +1429,4 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     </div>
   );
 };
+
