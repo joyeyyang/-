@@ -75,9 +75,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       <main className="flex-1 flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-sm bg-white rounded-3xl border border-stone-200 shadow-2xs p-6 sm:p-7 space-y-5">
           <div className="flex flex-col items-center text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-zinc-900 flex items-center justify-center text-white shadow-2xs">
-              <FruitBowlSvg size={26} className="w-6 h-6 text-stone-100" />
-            </div>
+            <FruitBowlSvg size={48} className="w-12 h-12 rounded-2xl shadow-2xs" />
             <h1 className="text-lg font-bold tracking-tight text-zinc-900">101水果碗任你吃啊</h1>
             <p className="text-[11px] text-stone-500 tracking-widest uppercase">
               園遊會結帳系統
