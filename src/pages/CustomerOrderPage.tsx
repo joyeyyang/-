@@ -23,6 +23,7 @@ const CATEGORY_LABELS: Record<ProductCategory, string> = {
   bowl: '經典水果碗',
   addon: '特選加料',
   beverage: '冷飲良品',
+  other: '其他',
 };
 
 interface DraftLine {
@@ -346,3 +347,4 @@ export const CustomerOrderPage: React.FC = () => {
     </div>
   );
 };
+
