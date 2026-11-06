@@ -157,6 +157,38 @@ export async function completeCustomerOrder(
   if (error) throw new Error(`更新點單狀態失敗：${error.message}`);
 }
 
+/** 全部自助點單（管理員條碼紀錄用；最新在前） */
+export async function listAllCustomerOrders(limit = 100): Promise<CustomerOrder[]> {
+  const { data, error } = await requireSupabase()
+    .from('customer_orders')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(`讀取條碼紀錄失敗：${error.message}`);
+  return ((data ?? []) as CustomerOrderRow[]).map(toOrder);
+}
+
+/** 依關聯交易查自助點單（刪除訂單前的確認資訊） */
+export async function listCustomerOrdersByTransaction(
+  transactionId: string
+): Promise<CustomerOrder[]> {
+  const { data, error } = await requireSupabase()
+    .from('customer_orders')
+    .select('*')
+    .eq('transaction_id', transactionId)
+    .order('created_at', { ascending: false });
+
+  if (error) throw new Error(`查詢關聯條碼失敗：${error.message}`);
+  return ((data ?? []) as CustomerOrderRow[]).map(toOrder);
+}
+
+/** 永久刪除自助點單條碼紀錄（管理員；單列刪除，不影響關聯的銷售訂單） */
+export async function deleteCustomerOrder(id: string): Promise<void> {
+  const { error } = await requireSupabase().from('customer_orders').delete().eq('id', id);
+  if (error) throw new Error(`刪除條碼紀錄失敗：${error.message}`);
+}
+
 /** 訂閱自助點單變化（工作人員端即時更新） */
 export function subscribeCustomerOrders(callback: () => void): () => void {
   const client = requireSupabase();
