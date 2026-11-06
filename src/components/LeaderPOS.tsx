@@ -18,7 +18,6 @@ import {
   ChevronUp,
   X,
   Banknote,
-  Ticket,
   Check,
   AlertCircle,
   ScanLine,
@@ -515,11 +514,8 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
                 />
 
                 {/* Payment Selector */}
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    { id: 'cash', label: '現金結帳' },
-                    { id: 'voucher', label: '園遊券' },
-                  ].map((m) => (
+                <div className="grid grid-cols-1 gap-1.5">
+                  {[{ id: 'cash', label: '現金結帳' }].map((m) => (
                     <button
                       key={m.id}
                       onClick={() => setPaymentMethod(m.id as PaymentMethod)}
@@ -683,11 +679,8 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
                   className="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl"
                 />
 
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    { id: 'cash', label: '現金結帳', icon: Banknote },
-                    { id: 'voucher', label: '園遊券', icon: Ticket },
-                  ].map((m) => (
+                <div className="grid grid-cols-1 gap-1.5">
+                  {[{ id: 'cash', label: '現金結帳', icon: Banknote }].map((m) => (
                     <button
                       key={m.id}
                       onClick={() => setPaymentMethod(m.id as PaymentMethod)}
