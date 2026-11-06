@@ -208,6 +208,7 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
     { id: 'bowl', label: '經典水果碗' },
     { id: 'addon', label: '特選加料' },
     { id: 'beverage', label: '冷飲良品' },
+    { id: 'other', label: '其他' },
   ];
 
   const filteredProducts =
@@ -862,3 +863,4 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
     </div>
   );
 };
+
