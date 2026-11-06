@@ -9,7 +9,14 @@ import {
   ExpenseCategory,
   ProductCategory,
 } from '../types';
-import { storeService } from '../services/storeService';
+import { storeService, isSupabaseConfigured } from '../services/storeService';
+import {
+  listAllCustomerOrders,
+  deleteCustomerOrder,
+  subscribeCustomerOrders,
+  type CustomerOrder,
+} from '../services/customerOrderService';
+import { DeleteCustomerOrderModal } from './DeleteCustomerOrderModal';
 import {
   Plus,
   Edit2,
@@ -37,6 +44,7 @@ import {
   Ban,
   CircleCheck,
   Hourglass,
+  QrCode,
 } from 'lucide-react';
 
 interface AdminPortalProps {
@@ -48,6 +56,7 @@ interface AdminPortalProps {
   onRefresh: () => void;
   onEditTransaction: (tx: Transaction) => void;
   onVoidTransaction: (tx: Transaction) => void;
+  onDeleteTransaction: (tx: Transaction) => void;
   onViewReceipt: (tx: Transaction) => void;
 }
 
@@ -60,10 +69,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   onRefresh,
   onEditTransaction,
   onVoidTransaction,
+  onDeleteTransaction,
   onViewReceipt,
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'cashflow' | 'sales_breakdown' | 'products' | 'expenses' | 'settlement' | 'staff'
+    'cashflow' | 'sales_breakdown' | 'products' | 'expenses' | 'settlement' | 'staff' | 'barcodes'
   >('cashflow');
 
   // Product Form State
@@ -189,6 +199,39 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     } catch (err) {
       showNotice(err instanceof Error ? err.message : '移除人員失敗');
     }
+  };
+
+  // ==================== 自助點單條碼紀錄 ====================
+  const [customerOrders, setCustomerOrders] = useState<CustomerOrder[]>([]);
+  const [ordersBusy, setOrdersBusy] = useState(false);
+  const [deletingOrder, setDeletingOrder] = useState<CustomerOrder | null>(null);
+
+  const loadCustomerOrders = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    setOrdersBusy(true);
+    try {
+      setCustomerOrders(await listAllCustomerOrders());
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : '讀取條碼紀錄失敗');
+    } finally {
+      setOrdersBusy(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'barcodes' || !isSupabaseConfigured) return;
+    void loadCustomerOrders();
+    const unsubscribe = subscribeCustomerOrders(() => {
+      void loadCustomerOrders();
+    });
+    return () => unsubscribe();
+  }, [activeTab, loadCustomerOrders]);
+
+  const handleConfirmDeleteOrder = async (id: string) => {
+    await deleteCustomerOrder(id);
+    showNotice('已刪除條碼紀錄');
+    await loadCustomerOrders();
   };
 
   // 1. Compute itemized sales detail (總共銷售出了什麼的明細)
@@ -550,6 +593,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           { id: 'expenses', label: '進貨支出', icon: DollarSign },
           { id: 'settlement', label: '損益看板', icon: PieChart },
           { id: 'staff', label: '人員與權限', icon: Users },
+          { id: 'barcodes', label: '條碼紀錄', icon: QrCode },
         ].map((tab) => {
           const Icon = tab.icon;
           return (
@@ -714,6 +758,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                 </button>
                               </>
                             )}
+                            <button
+                              onClick={() => onDeleteTransaction(entry.rawTransaction!)}
+                              className="px-2 py-1 text-[11px] font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100"
+                            >
+                              刪除
+                            </button>
                           </>
                         ) : !isIncome && entry.rawExpense ? (
                           <button
@@ -1120,6 +1170,88 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         </div>
       )}
 
+      {/* ==================== VIEW 7: SELF-ORDER BARCODE RECORDS ==================== */}
+      {activeTab === 'barcodes' && (
+        <div className="bg-white rounded-3xl p-3 sm:p-5 border border-stone-200 shadow-2xs space-y-2">
+          <div className="flex justify-between items-center pb-2 border-b border-stone-100 text-xs">
+            <span className="font-bold text-zinc-900 flex items-center gap-1.5">
+              <QrCode className="w-3.5 h-3.5 text-stone-500" />
+              自助點單條碼紀錄（QR Code / 點單代碼）
+            </span>
+            <span className="text-stone-400 font-mono text-[11px] font-semibold">
+              共 {customerOrders.length} 筆
+            </span>
+          </div>
+
+          {!isSupabaseConfigured ? (
+            <div className="text-center py-12 text-stone-400 space-y-1">
+              <p className="text-xs">本機示範模式沒有自助點單條碼紀錄</p>
+              <p className="text-[11px]">條碼紀錄存放在雲端資料庫，正式站登入後即可管理。</p>
+            </div>
+          ) : ordersBusy && customerOrders.length === 0 ? (
+            <div className="text-center py-12 text-stone-400 text-xs">讀取中…</div>
+          ) : customerOrders.length === 0 ? (
+            <div className="text-center py-12 text-stone-400 space-y-1">
+              <p className="text-xs">目前尚無自助點單條碼紀錄</p>
+              <p className="text-[11px]">消費者於自助點餐頁產生條碼後，會即時出現在這裡。</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {customerOrders.map((order) => (
+                <div
+                  key={order.id}
+                  className="p-3 rounded-2xl border bg-stone-50/60 border-stone-200"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono font-bold text-sm tracking-widest text-zinc-900">
+                          {order.code}
+                        </span>
+                        <span
+                          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                            order.status === 'pending'
+                              ? 'bg-zinc-900 text-white'
+                              : order.status === 'done'
+                                ? 'bg-stone-200 text-stone-700'
+                                : 'bg-stone-100 text-stone-400'
+                          }`}
+                        >
+                          {order.status === 'pending'
+                            ? '待處理'
+                            : order.status === 'done'
+                              ? '已完成'
+                              : '已取消'}
+                        </span>
+                        <span className="font-mono text-[10px] text-stone-400">
+                          {new Date(order.createdAt).toLocaleString('zh-TW')}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-stone-500 mt-1">
+                        {order.items.map((i) => `${i.productName}×${i.quantity}`).join('、')}
+                        {order.note ? `（備註: ${order.note}）` : ''}
+                      </p>
+                    </div>
+
+                    <div className="text-right shrink-0 space-y-1.5">
+                      <span className="font-mono font-bold text-sm block tabular-nums text-zinc-900">
+                        NT${order.totalAmount}
+                      </span>
+                      <button
+                        onClick={() => setDeletingOrder(order)}
+                        className="px-2 py-1 text-[11px] font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100"
+                      >
+                        刪除
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ==================== VIEW 5: SETTLEMENT & PROFIT / LOSS ==================== */}
       {activeTab === 'settlement' && (
         <div className="space-y-4">
@@ -1426,6 +1558,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           </div>
         </div>
       )}
+
+      {/* Delete Customer Order (Barcode Record) Modal */}
+      <DeleteCustomerOrderModal
+        order={deletingOrder}
+        onClose={() => setDeletingOrder(null)}
+        onConfirmDelete={handleConfirmDeleteOrder}
+      />
     </div>
   );
 };
