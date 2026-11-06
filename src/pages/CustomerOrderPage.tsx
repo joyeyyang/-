@@ -35,7 +35,7 @@ interface DraftLine {
 /**
  * 消費者自助點餐頁（公開，無需登入）。
  *
- * 流程：選品項 → 產生點單條碼 → 把畫面給工作人員掃描 → 現場付現／園遊券。
+ * 流程：選品項 → 產生點單條碼 → 把畫面給工作人員掃描 → 現場付現。
  */
 export const CustomerOrderPage: React.FC = () => {
   const [menu, setMenu] = useState<ProductItem[]>([]);
@@ -154,15 +154,15 @@ export const CustomerOrderPage: React.FC = () => {
     { target: 'first-add', bubble: '點「加入」，把想吃的餐點放進清單。' },
     { target: 'first-card', bubble: '加入後，品項下方會出現 ＋／－，可以調整數量或移除。' },
     {
-      mascotAnchor: 'bottom',
-      bubble: '選好後，畫面下方會出現共幾件和總金額，確認品項與數量都對，再按「產生點單條碼」。',
+      target: 'cart-bar',
+      bubble: '這裡固定顯示共幾件和總金額，確認品項與數量都對，再按「產生點單條碼」。',
     },
   ];
 
   const barcodeTourSteps: TourStep[] = [
     {
       target: 'barcode-panel',
-      bubble: '點單完成！把這個條碼畫面拿給工作人員掃描，再用現金或園遊券付款就可以了。',
+      bubble: '點單完成！把這個條碼畫面拿給工作人員掃描，再用現金付款就可以了。',
     },
     {
       target: 'order-again',
@@ -207,7 +207,7 @@ export const CustomerOrderPage: React.FC = () => {
             <p className="text-[11px] text-stone-300 flex items-center gap-1.5">
               <Wallet className="w-3.5 h-3.5 shrink-0 text-stone-400" />
               <span>
-                選好品項後會產生條碼，把畫面給工作人員掃描即可；現場以現金或園遊券付款。
+                選好品項後會產生條碼，把畫面給工作人員掃描即可；現場以現金付款。
               </span>
             </p>
           </div>
@@ -323,17 +323,26 @@ export const CustomerOrderPage: React.FC = () => {
           ))}
       </main>
 
-      {/* 底部購物車列 */}
-      {draft.length > 0 && (
-        <div className="anim-bar-slide-up fixed bottom-0 left-0 right-0 bg-white border-t border-stone-200 shadow-2xl">
-          <div className="max-w-3xl mx-auto px-4 py-3 space-y-2">
+      {/* 底部購物車列（進頁即固定顯示，滑動不收起；0 件時產生按鈕禁用） */}
+      <div
+        className="anim-bar-slide-up fixed bottom-0 left-0 right-0 bg-white border-t border-stone-200 shadow-2xl"
+        data-tour="cart-bar"
+      >
+        <div
+          className="max-w-3xl mx-auto px-4 py-3 space-y-2"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        >
             {submitError && (
               <div className="flex items-center gap-1.5 text-[11px] text-red-700 bg-red-50 border border-red-100 rounded-xl px-2.5 py-1.5">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{submitError}</span>
               </div>
             )}
-            <p className="text-[10px] text-stone-400">確認品項與數量後，再按「產生點單條碼」</p>
+            <p className="text-[10px] text-stone-400">
+              {draft.length === 0
+                ? '從上方菜單點「加入」選品項'
+                : '確認品項與數量後，再按「產生點單條碼」'}
+            </p>
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] text-stone-500">
@@ -346,15 +355,16 @@ export const CustomerOrderPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   onClick={clearDraft}
-                  className="px-3 py-2.5 border border-stone-200 rounded-xl text-xs font-semibold text-stone-600"
+                  disabled={draft.length === 0}
+                  className="px-3 py-2.5 border border-stone-200 rounded-xl text-xs font-semibold text-stone-600 disabled:opacity-40"
                 >
                   清空
                 </button>
                 <button
                   key={totalItems}
                   onClick={handleSubmit}
-                  disabled={submitting}
-                  className="anim-btn-glow px-4 py-2.5 bg-zinc-900 text-white rounded-xl text-xs font-bold disabled:opacity-50 min-h-[42px] flex items-center gap-1.5"
+                  disabled={submitting || draft.length === 0}
+                  className={`${draft.length > 0 ? 'anim-btn-glow ' : ''}px-4 py-2.5 bg-zinc-900 text-white rounded-xl text-xs font-bold disabled:opacity-50 min-h-[42px] flex items-center gap-1.5`}
                 >
                   {submitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -365,9 +375,8 @@ export const CustomerOrderPage: React.FC = () => {
                 </button>
               </div>
             </div>
-          </div>
         </div>
-      )}
+      </div>
 
       {/* 產生完成的條碼畫面 */}
       {createdOrder && (
@@ -377,7 +386,7 @@ export const CustomerOrderPage: React.FC = () => {
               <CheckCircle2 className="anim-pop-in w-7 h-7 text-emerald-600 mx-auto" />
               <h2 className="text-base font-bold text-zinc-900">點單完成，請將此畫面給工作人員掃描</h2>
               <p className="text-[11px] text-stone-500 leading-relaxed">
-                工作人員掃描後會直接帶入你的品項，現場以現金或園遊券付款即可。
+                工作人員掃描後會直接帶入你的品項，現場以現金付款即可。
               </p>
             </div>
 
