@@ -8,7 +8,23 @@
  */
 
 import { requireSupabase } from '../lib/supabase';
+import type { ShopInfo } from '../lib/shop';
 import { ProductItem, ProductCategory, TransactionItem } from '../types';
+
+// ---------------------------------------------------------------------------
+// 目前店家（由 configureStoreService 設定）；多店家隔離的關鍵。
+// ---------------------------------------------------------------------------
+
+let currentShop: ShopInfo | null = null;
+
+export function setCustomerOrderShopContext(shop: ShopInfo) {
+  currentShop = shop;
+}
+
+function requireShop(): ShopInfo {
+  if (!currentShop) throw new Error('店家尚未設定');
+  return currentShop;
+}
 
 export type CustomerOrderStatus = 'pending' | 'done' | 'cancelled';
 
@@ -57,17 +73,16 @@ const toOrder = (row: CustomerOrderRow): CustomerOrder => ({
   createdAt: new Date(row.created_at).getTime(),
 });
 
-/** 公開菜單（消費者可讀，僅上架品項） */
+/** 公開菜單（消費者可讀，價格與品項由店家維護，僅上架品項） */
 export async function listPublicMenu(): Promise<ProductItem[]> {
-  const { data, error } = await requireSupabase()
-    .from('products')
-    .select('id, name, price, category, description, is_available, popular')
-    .eq('is_available', true)
-    .order('created_at', { ascending: true });
+  const shop = requireShop();
+  const { data, error } = await requireSupabase().rpc('get_public_menu', {
+    p_slug: shop.slug,
+  });
 
   if (error) throw new Error(`讀取菜單失敗：${error.message}`);
 
-  return (data ?? []).map((row) => ({
+  return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
     id: row.id as string,
     name: row.name as string,
     price: row.price as number,
@@ -83,7 +98,9 @@ export async function createCustomerOrder(
   items: CustomerOrderDraftItem[],
   note?: string
 ): Promise<CustomerOrder> {
-  const { data, error } = await requireSupabase().rpc('create_customer_order', {
+  const shop = requireShop();
+  const { data, error } = await requireSupabase().rpc('create_customer_order_v2', {
+    p_slug: shop.slug,
     p_items: items,
     p_note: note?.trim() || null,
   });
@@ -115,6 +132,7 @@ export async function listPendingCustomerOrders(): Promise<CustomerOrder[]> {
   const { data, error } = await requireSupabase()
     .from('customer_orders')
     .select('*')
+    .eq('shop_id', requireShop().id)
     .eq('status', 'pending')
     .order('created_at', { ascending: false })
     .limit(50);
@@ -131,6 +149,7 @@ export async function findCustomerOrderByCode(code: string): Promise<CustomerOrd
   const { data, error } = await requireSupabase()
     .from('customer_orders')
     .select('*')
+    .eq('shop_id', requireShop().id)
     .eq('code', normalized)
     .maybeSingle();
 
@@ -162,6 +181,7 @@ export async function listAllCustomerOrders(limit = 100): Promise<CustomerOrder[
   const { data, error } = await requireSupabase()
     .from('customer_orders')
     .select('*')
+    .eq('shop_id', requireShop().id)
     .order('created_at', { ascending: false })
     .limit(limit);
 
@@ -176,6 +196,7 @@ export async function listCustomerOrdersByTransaction(
   const { data, error } = await requireSupabase()
     .from('customer_orders')
     .select('*')
+    .eq('shop_id', requireShop().id)
     .eq('transaction_id', transactionId)
     .order('created_at', { ascending: false });
 
@@ -193,10 +214,15 @@ export async function deleteCustomerOrder(id: string): Promise<void> {
 export function subscribeCustomerOrders(callback: () => void): () => void {
   const client = requireSupabase();
   const channel = client
-    .channel('customer-orders-watch')
+    .channel(`customer-orders-watch-${requireShop().id}`)
     .on(
       'postgres_changes',
-      { event: '*', schema: 'public', table: 'customer_orders' },
+      {
+        event: '*',
+        schema: 'public',
+        table: 'customer_orders',
+        filter: `shop_id=eq.${requireShop().id}`,
+      },
       () => callback()
     )
     .subscribe();

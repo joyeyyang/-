@@ -24,7 +24,7 @@ export interface AuthState {
   refresh: () => Promise<void>;
 }
 
-export function useAuth(): AuthState {
+export function useAuth(shopId?: string): AuthState {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
@@ -50,7 +50,13 @@ export function useAuth(): AuthState {
 
       let staff: UserProfile | null;
       try {
-        staff = await fetchMyStaffProfile();
+        if (!shopId) {
+          setProfile(null);
+          setPendingEmail(null);
+          setStatus('signedOut');
+          return;
+        }
+        staff = await fetchMyStaffProfile(shopId);
       } catch (err) {
         if (err instanceof SessionInvalidError) {
           // 失效的舊 session：清掉並回到登入頁，避免誤顯示「尚未開通」
@@ -80,7 +86,7 @@ export function useAuth(): AuthState {
       setError(err instanceof Error ? err.message : '無法確認登入狀態');
       setStatus('error');
     }
-  }, []);
+  }, [shopId]);
 
   useEffect(() => {
     load();

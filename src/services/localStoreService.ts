@@ -25,16 +25,22 @@ import {
 export class LocalStorageStoreService implements IStoreService {
   private subscribers: Set<() => void> = new Set();
   // 使用 clean_v2 key 確保覆蓋先前測試的預載資料，啟動時完全乾淨空白！
-  private storageKeys = {
-    products: '101_fruit_bowl_clean_products_v2',
-    transactions: '101_fruit_bowl_clean_transactions_v2',
-    expenses: '101_fruit_bowl_clean_expenses_v2',
-    orderSeq: '101_fruit_bowl_clean_seq_v2',
-    initialized: '101_fruit_bowl_initialized_v2',
-    staff: '101_fruit_bowl_staff_v1',
-  };
+  // 多店家：101 維持原 key（保留舊本機資料），其他店加代號前綴。
+  private storageKeys;
 
-  constructor() {
+  constructor(
+    private readonly shopSlug: string = '101',
+    private readonly orderPrefix: string = '#101-'
+  ) {
+    const prefix = shopSlug === '101' ? '101_fruit_bowl' : `shop_${shopSlug}`;
+    this.storageKeys = {
+      products: `${prefix}_clean_products_v2`,
+      transactions: `${prefix}_clean_transactions_v2`,
+      expenses: `${prefix}_clean_expenses_v2`,
+      orderSeq: `${prefix}_clean_seq_v2`,
+      initialized: `${prefix}_initialized_v2`,
+      staff: `${prefix}_staff_v1`,
+    };
     this.initDefaultData();
   }
 
@@ -127,7 +133,7 @@ export class LocalStorageStoreService implements IStoreService {
   ): Promise<Transaction> {
     const transactions = await this.getTransactions();
     const currentSeq = parseInt(localStorage.getItem(this.storageKeys.orderSeq) || '1', 10);
-    const orderNumber = `#101-${currentSeq.toString().padStart(4, '0')}`;
+    const orderNumber = `${this.orderPrefix}${currentSeq.toString().padStart(4, '0')}`;
     localStorage.setItem(this.storageKeys.orderSeq, (currentSeq + 1).toString());
 
     const newTx: Transaction = {

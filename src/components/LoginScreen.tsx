@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getShopDisplayName } from '../lib/shop';
 import { Loader2, Mail, ShieldCheck, LogOut, RefreshCw, AlertCircle } from 'lucide-react';
 import { FruitBowlSvg } from './FruitBowlSvg';
 import { isPasswordLoginEnabled } from '../lib/supabase';
@@ -76,7 +77,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <div className="w-full max-w-sm bg-white rounded-3xl border border-stone-200 shadow-2xs p-6 sm:p-7 space-y-5">
           <div className="flex flex-col items-center text-center space-y-2">
             <FruitBowlSvg size={48} className="w-12 h-12 rounded-2xl shadow-2xs" />
-            <h1 className="text-lg font-bold tracking-tight text-zinc-900">101水果碗任你吃啊</h1>
+            <h1 className="text-lg font-bold tracking-tight text-zinc-900">{getShopDisplayName()}</h1>
             <p className="text-[11px] text-stone-500 tracking-widest uppercase">
               園遊會結帳系統
             </p>
@@ -178,7 +179,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       </main>
 
       <footer className="py-4 text-center text-[11px] text-stone-400">
-        101水果碗任你吃啊 · 園遊會即時收銀與管理員監看系統
+        {getShopDisplayName()} · 即時收銀與管理員監看系統
       </footer>
     </div>
   );

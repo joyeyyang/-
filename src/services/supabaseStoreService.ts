@@ -135,6 +135,9 @@ export class SupabaseStoreService implements IStoreService {
   private subscribers: Set<() => void> = new Set();
   private channel: RealtimeChannel | null = null;
 
+  /** 此服務只作用在這一家店的資料（多店家隔離） */
+  constructor(private readonly shopId: string) {}
+
   private notify() {
     this.subscribers.forEach((cb) => {
       try {
@@ -150,21 +153,22 @@ export class SupabaseStoreService implements IStoreService {
     if (this.channel) return;
 
     const client = requireSupabase();
+    const shopFilter = `shop_id=eq.${this.shopId}`;
     this.channel = client
-      .channel('101-fruit-bowl-store-sync')
+      .channel(`store-sync-${this.shopId}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'products' },
+        { event: '*', schema: 'public', table: 'products', filter: shopFilter },
         () => this.notify()
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'transactions' },
+        { event: '*', schema: 'public', table: 'transactions', filter: shopFilter },
         () => this.notify()
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'expenses' },
+        { event: '*', schema: 'public', table: 'expenses', filter: shopFilter },
         () => this.notify()
       )
       .subscribe((status) => {
@@ -187,6 +191,7 @@ export class SupabaseStoreService implements IStoreService {
     const { data, error } = await requireSupabase()
       .from('products')
       .select('*')
+      .eq('shop_id', this.shopId)
       .order('created_at', { ascending: true });
 
     if (error) throw new Error(`讀取商品失敗：${error.message}`);
@@ -198,6 +203,7 @@ export class SupabaseStoreService implements IStoreService {
   ): Promise<ProductItem> {
     const row = {
       id: product.id || newId('prod'),
+      shop_id: this.shopId,
       name: product.name,
       price: product.price,
       category: product.category,
@@ -225,11 +231,15 @@ export class SupabaseStoreService implements IStoreService {
     const client = requireSupabase();
 
     // 與原本行為一致：載入範本菜單會取代目前品項
-    const { error: deleteError } = await client.from('products').delete().neq('id', '');
+    const { error: deleteError } = await client
+      .from('products')
+      .delete()
+      .eq('shop_id', this.shopId);
     if (deleteError) throw new Error(`清除舊品項失敗：${deleteError.message}`);
 
     const rows = SAMPLE_MENU.map((m, idx) => ({
       id: `sample-${Date.now().toString(36)}${idx}`,
+      shop_id: this.shopId,
       name: m.name,
       price: m.price,
       category: m.category,
@@ -248,6 +258,7 @@ export class SupabaseStoreService implements IStoreService {
     const { data, error } = await requireSupabase()
       .from('transactions')
       .select('*')
+      .eq('shop_id', this.shopId)
       .order('created_at', { ascending: false });
 
     if (error) throw new Error(`讀取交易紀錄失敗：${error.message}`);
@@ -260,11 +271,14 @@ export class SupabaseStoreService implements IStoreService {
     const client = requireSupabase();
 
     // 由資料庫 sequence 配發單號，多台裝置同時結帳也不會重複
-    const { data: orderNumber, error: seqError } = await client.rpc('next_order_number');
+    const { data: orderNumber, error: seqError } = await client.rpc('next_order_number_v2', {
+      p_shop_id: this.shopId,
+    });
     if (seqError) throw new Error(`取得訂單編號失敗：${seqError.message}`);
 
     const row = {
       id: newId('tx'),
+      shop_id: this.shopId,
       order_number: orderNumber as string,
       leader_id: tx.leaderId,
       leader_name: tx.leaderName,
@@ -349,6 +363,7 @@ export class SupabaseStoreService implements IStoreService {
     const { data, error } = await requireSupabase()
       .from('expenses')
       .select('*')
+      .eq('shop_id', this.shopId)
       .order('created_at', { ascending: false });
 
     if (error) throw new Error(`讀取支出紀錄失敗：${error.message}`);
@@ -358,6 +373,7 @@ export class SupabaseStoreService implements IStoreService {
   public async addExpense(expense: Omit<ExpenseItem, 'id'>): Promise<ExpenseItem> {
     const row = {
       id: newId('exp'),
+      shop_id: this.shopId,
       title: expense.title,
       amount: expense.amount,
       category: expense.category,
@@ -383,7 +399,9 @@ export class SupabaseStoreService implements IStoreService {
 
   // 全部歸零重設（資料庫端 RPC：清空三張表並將單號歸 1）
   public async resetAllData(): Promise<void> {
-    const { error } = await requireSupabase().rpc('reset_all_data');
+    const { error } = await requireSupabase().rpc('reset_all_data_v2', {
+      p_shop_id: this.shopId,
+    });
     if (error) throw new Error(`重設資料失敗：${error.message}`);
   }
 
@@ -401,6 +419,7 @@ export class SupabaseStoreService implements IStoreService {
     const { data, error } = await requireSupabase()
       .from('staff')
       .select('*')
+      .eq('shop_id', this.shopId)
       .order('created_at', { ascending: true });
 
     if (error) throw new Error(`讀取人員名單失敗：${error.message}`);
@@ -411,6 +430,7 @@ export class SupabaseStoreService implements IStoreService {
     const email = input.email.trim().toLowerCase();
     const row = {
       email,
+      shop_id: this.shopId,
       name: input.name.trim(),
       role: input.role,
       title: input.title?.trim() || (input.role === 'admin' ? '管理員' : '組長'),

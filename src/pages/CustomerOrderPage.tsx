@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { getShopDisplayName } from '../lib/shop';
 import {
   Loader2,
   Plus,
@@ -176,7 +177,7 @@ export const CustomerOrderPage: React.FC = () => {
         <div className="max-w-3xl mx-auto px-4 py-5 flex items-center gap-3">
           <FruitBowlSvg size={44} className="w-11 h-11 rounded-2xl shrink-0" />
           <div className="flex-1">
-            <p className="text-[10px] uppercase tracking-widest text-stone-400">101水果碗任你吃啊</p>
+            <p className="text-[10px] uppercase tracking-widest text-stone-400">{getShopDisplayName()}</p>
             <h1 className="text-lg font-bold tracking-tight text-white">自助點餐</h1>
           </div>
           <button
@@ -442,7 +443,7 @@ export const CustomerOrderPage: React.FC = () => {
       )}
 
       <footer className="py-6 text-center text-[11px] text-stone-400">
-        101水果碗任你吃啊 · 園遊會自助點餐
+        {getShopDisplayName()} · 自助點餐
       </footer>
     </div>
   );

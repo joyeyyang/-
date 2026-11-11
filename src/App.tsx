@@ -7,6 +7,7 @@ import {
   UserProfile,
 } from './types';
 import { storeService, isSupabaseConfigured } from './services/storeService';
+import { getShopDisplayName, type ShopInfo } from './lib/shop';
 import { SYSTEM_USERS } from './data/users';
 import { useAuth } from './hooks/useAuth';
 import { Header } from './components/Header';
@@ -21,18 +22,18 @@ import { ShieldCheck, ArrowRight, Lock, Loader2 } from 'lucide-react';
 
 /**
  * 入口分流：
- * - 有設定 Supabase → 必須登入（Google）且帳號需在 staff 白名單內
+ * - 有設定 Supabase → 必須登入（Google）且帳號需在「這家店」的 staff 白名單內
  * - 未設定 Supabase → 本機示範模式（單機 localStorage，可切換身份）
  */
-export default function App() {
+export default function App({ shop }: { shop: ShopInfo }) {
   if (!isSupabaseConfigured) {
     return <LocalDemoApp />;
   }
-  return <AuthenticatedApp />;
+  return <AuthenticatedApp shop={shop} />;
 }
 
-function AuthenticatedApp() {
-  const auth = useAuth();
+function AuthenticatedApp({ shop }: { shop: ShopInfo }) {
+  const auth = useAuth(shop.id);
 
   if (auth.status === 'loading') {
     return (
@@ -253,7 +254,7 @@ function BoothApp({ currentUser, onSignOut, users, onSwitchUser }: BoothAppProps
       <footer className="bg-white border-t border-stone-200 py-5 text-center text-xs text-stone-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="font-medium text-stone-700">
-            101水果碗任你吃啊 · 園遊會即時收銀與管理員監看系統
+            {getShopDisplayName()} · 即時收銀與管理員監看系統
           </p>
           <p className="text-[11px] text-stone-400">
             組長快速收銀 (唯讀紀錄) · 管理員全場收支流水帳 (有收入也有支出) · 損益即時對帳

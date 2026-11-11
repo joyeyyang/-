@@ -8,6 +8,7 @@
 
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { requireSupabase } from '../lib/supabase';
+import type { ShopInfo } from '../lib/shop';
 import { UserProfile, UserRole } from '../types';
 
 export interface StaffRow {
@@ -86,7 +87,7 @@ export class SessionInvalidError extends Error {
  * - 已登入但不在白名單（或已停用）→ null（RLS 會回傳 0 筆）
  * - token 失效／帳號已不存在 → 丟出 SessionInvalidError（呼叫端應清除登入狀態）
  */
-export async function fetchMyStaffProfile(): Promise<UserProfile | null> {
+export async function fetchMyStaffProfile(shopId: string): Promise<UserProfile | null> {
   const client = requireSupabase();
 
   const {
@@ -102,12 +103,77 @@ export async function fetchMyStaffProfile(): Promise<UserProfile | null> {
     .from('staff')
     .select('*')
     .eq('auth_user_id', user.id)
+    .eq('shop_id', shopId)
     .maybeSingle();
 
   if (error) throw new Error(`讀取人員資料失敗：${error.message}`);
   if (!data) return null;
 
   return mapStaffRow(data as StaffRow);
+}
+
+/** 我（登入者）擔任工作人員的店家清單（平台首頁用） */
+export async function fetchMyShops(): Promise<{ shop: ShopInfo; role: UserRole }[]> {
+  const client = requireSupabase();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await client.auth.getUser();
+  if (authError || !user) return [];
+
+  const { data, error } = await client
+    .from('staff')
+    .select('role, shops(id, slug, name, order_prefix)')
+    .eq('auth_user_id', user.id)
+    .eq('is_active', true);
+
+  if (error) throw new Error(`讀取我的店家失敗：${error.message}`);
+
+  return ((data ?? []) as unknown as {
+    role: UserRole;
+    shops: { id: string; slug: string; name: string; order_prefix: string } | null;
+  }[])
+    .filter((row) => row.shops)
+    .map((row) => ({
+      role: row.role,
+      shop: {
+        id: row.shops!.id,
+        slug: row.shops!.slug,
+        name: row.shops!.name,
+        orderPrefix: row.shops!.order_prefix,
+      },
+    }));
+}
+
+/** 建立新店（任何登入使用者都可以開店，建立者自動成為該店管理員） */
+export async function createShop(
+  name: string,
+  slug: string,
+  orderPrefix?: string
+): Promise<ShopInfo> {
+  const { data, error } = await requireSupabase().rpc('create_shop', {
+    p_name: name,
+    p_slug: slug,
+    p_order_prefix: orderPrefix?.trim() || null,
+  });
+  if (error) throw new Error(error.message);
+
+  const row = data as { id: string; slug: string; name: string; order_prefix: string };
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    orderPrefix: row.order_prefix,
+  };
+}
+
+/** 目前登入者的 email（未登入回傳 null） */
+export async function getCurrentEmail(): Promise<string | null> {
+  const {
+    data: { user },
+  } = await requireSupabase().auth.getUser();
+  return user?.email ?? null;
 }
 
 /** 訂閱登入狀態變化（登出、token 更新等） */

@@ -1,16 +1,110 @@
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { CustomerOrderPage } from './pages/CustomerOrderPage.tsx';
+import { LandingPage } from './pages/LandingPage.tsx';
+import { CreateShopPage } from './pages/CreateShopPage.tsx';
+import { configureStoreService } from './services/storeService.ts';
+import {
+  fetchShopBySlug,
+  resolveRoute,
+  setCurrentShop,
+  type ShopInfo,
+} from './lib/shop.ts';
 import './index.css';
 
 /**
- * 極簡路由：
- * - /order（公開）→ 消費者自助點餐頁，無需登入
- * - 其他路徑 → 內部結帳系統（需登入）
+ * 路由（純前端，依網址判斷；未來自有網域上線後自動支援子網域）：
+ * - /                  → 平台首頁（建立店家、我的店家）
+ * - /new               → 建立新店（需登入）
+ * - /order             → 101 店的顧客自助點餐頁（舊網址相容）
+ * - /<店名代號>        → 該店的店內收銀系統（需登入且在白名單）
+ * - /<店名代號>/order  → 該店的顧客自助點餐頁（免登入）
  */
-const path = window.location.pathname.replace(/\/+$/, '');
-const isCustomerOrderPage = path === '/order';
 
-createRoot(document.getElementById('root')!).render(
-  isCustomerOrderPage ? <CustomerOrderPage /> : <App />
-);
+const root = createRoot(document.getElementById('root')!);
+
+function LoadingScreen() {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-stone-50 text-stone-500">
+      <p className="text-xs">正在載入…</p>
+    </div>
+  );
+}
+
+function ShopNotFound({ slug }: { slug: string }) {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-stone-50 text-stone-900 px-4">
+      <div className="bg-white rounded-3xl border border-stone-200 p-8 text-center max-w-sm space-y-3">
+        <p className="text-sm font-bold text-zinc-900">找不到「{slug}」這家店</p>
+        <p className="text-[11px] text-stone-500 leading-relaxed">
+          請確認網址是否正確；如果你是想開店的人，可以免費建立這個店名。
+        </p>
+        <div className="flex gap-2 justify-center">
+          <a
+            href="/"
+            className="px-4 py-2 border border-stone-300 rounded-xl text-xs font-semibold text-stone-700 hover:bg-stone-50"
+          >
+            回首頁
+          </a>
+          <a
+            href="/new"
+            className="px-4 py-2 bg-zinc-900 text-white rounded-xl text-xs font-bold hover:bg-zinc-800"
+          >
+            建立店家
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function bootstrap() {
+  const route = resolveRoute();
+
+  if (route.kind === 'landing') {
+    root.render(
+      <StrictMode>
+        <LandingPage />
+      </StrictMode>
+    );
+    return;
+  }
+
+  if (route.kind === 'createShop') {
+    root.render(
+      <StrictMode>
+        <CreateShopPage />
+      </StrictMode>
+    );
+    return;
+  }
+
+  // 需要店家的頁面：先解析店家，設定好資料服務再渲染
+  root.render(<LoadingScreen />);
+
+  let shop: ShopInfo | null = null;
+  try {
+    shop = await fetchShopBySlug(route.slug);
+  } catch (err) {
+    console.error('[bootstrap] 讀取店家失敗', err);
+  }
+
+  if (!shop) {
+    root.render(<ShopNotFound slug={route.slug} />);
+    return;
+  }
+
+  setCurrentShop(shop);
+  configureStoreService(shop);
+
+  root.render(
+    route.kind === 'customerOrder' ? (
+      <CustomerOrderPage />
+    ) : (
+      <App shop={shop} />
+    )
+  );
+}
+
+void bootstrap();
