@@ -218,8 +218,8 @@ export const CreateShopPage: React.FC = () => {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-stone-600">網址代號</label>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-stone-400 shrink-0">{origin}/</span>
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] text-stone-400 break-all">{origin}/</span>
                   <input
                     type="text"
                     required

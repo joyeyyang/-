@@ -34,6 +34,12 @@ export const LandingPage: React.FC = () => {
           if (!cancelled) setChecking(false);
           return;
         }
+        const returnPath = sessionStorage.getItem('shop-auth-return');
+        sessionStorage.removeItem('shop-auth-return');
+        if (returnPath && /^\/(?:new|[a-z0-9][a-z0-9-]{0,31})(?:\/order)?$/.test(returnPath)) {
+          window.location.replace(returnPath);
+          return;
+        }
         const shops = await fetchMyShops();
         if (cancelled) return;
         setSignedIn(true);

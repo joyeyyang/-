@@ -41,6 +41,8 @@ export function mapStaffRow(row: StaffRow): UserProfile {
 /** 以 Google 帳號登入（會導向 Google 登入頁，回到本頁後由 onAuthStateChange 接手） */
 export async function signInWithGoogle(): Promise<void> {
   const client = requireSupabase();
+  // OAuth returns to the allowed origin; remember the shop/create page locally.
+  sessionStorage.setItem('shop-auth-return', window.location.pathname);
   const { error } = await client.auth.signInWithOAuth({
     provider: 'google',
     options: {
