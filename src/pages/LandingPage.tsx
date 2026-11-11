@@ -16,11 +16,16 @@ import type { UserRole } from '../types';
  */
 export const LandingPage: React.FC = () => {
   const [checking, setChecking] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [myShops, setMyShops] = useState<{ shop: ShopInfo; role: UserRole }[]>([]);
 
   useEffect(() => {
     let cancelled = false;
+    const query = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const oauthError = query.get('error_description') || hash.get('error_description') || query.get('error') || hash.get('error');
+    if (oauthError) setError(oauthError);
     (async () => {
       if (!isSupabaseConfigured || !supabase) {
         setChecking(false);
@@ -34,6 +39,7 @@ export const LandingPage: React.FC = () => {
           if (!cancelled) setChecking(false);
           return;
         }
+        setSignedIn(true);
         const returnPath = sessionStorage.getItem('shop-auth-return');
         sessionStorage.removeItem('shop-auth-return');
         if (returnPath && /^\/(?:new|[a-z0-9][a-z0-9-]{0,31})(?:\/order)?$/.test(returnPath)) {
@@ -51,7 +57,7 @@ export const LandingPage: React.FC = () => {
         }
         setChecking(false);
       } catch {
-        if (!cancelled) setChecking(false);
+        if (!cancelled) { setError('暫時無法讀取店家，請重新整理後再試'); setChecking(false); }
       }
     })();
     return () => {
@@ -62,8 +68,8 @@ export const LandingPage: React.FC = () => {
   const handleSignIn = async () => {
     try {
       await signInWithGoogle();
-    } catch {
-      // 登入錯誤會由網址參數帶回，這裡不用額外處理
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '登入失敗，請再試一次');
     }
   };
 
@@ -89,6 +95,8 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
           </div>
+
+          {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>}
 
           {myShops.length > 0 && (
             <div className="bg-white rounded-3xl border border-stone-200 p-5 space-y-3">

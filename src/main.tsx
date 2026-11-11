@@ -61,6 +61,7 @@ function ShopNotFound({ slug }: { slug: string }) {
 
 async function bootstrap() {
   const route = resolveRoute();
+  document.title = '點餐小舖';
 
   if (route.kind === 'landing') {
     document.title = '點餐小舖';
@@ -90,9 +91,17 @@ async function bootstrap() {
     shop = await fetchShopBySlug(route.slug);
   } catch (err) {
     console.error('[bootstrap] 讀取店家失敗', err);
+    root.render(
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-stone-50 px-4 text-center">
+        <p className="text-sm font-semibold">暫時無法讀取店家，請稍後再試</p>
+        <button className="rounded-xl bg-zinc-900 px-4 py-2 text-sm text-white" onClick={() => window.location.reload()}>重新載入</button>
+      </div>
+    );
+    return;
   }
 
   if (!shop) {
+    document.title = '找不到店家 | 點餐小舖';
     root.render(<ShopNotFound slug={route.slug} />);
     return;
   }
