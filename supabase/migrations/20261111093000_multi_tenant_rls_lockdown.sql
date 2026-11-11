@@ -5,7 +5,7 @@
 -- 內容：
 --   1. products 不再開放 anon 直接讀取；消費者一律走 get_public_menu(slug) RPC，
 --      只會拿到「指定店家」的上架品項，達到店與店之間的資料隔離。
---   2. 移除各表 shop_id 的 101 預設值（舊版前端已全面下架）。
+--   2. 保留 101 的 shop_id 預設值，讓尚未重新整理的既有收銀台可繼續寫入。
 --   3. 移除過渡期保留的零參數身份輔助函式。
 
 -- products：只有同店已開通人員能直接讀取
@@ -17,12 +17,9 @@ create policy "products_select_staff" on public.products
 
 revoke select on public.products from anon;
 
--- 舊版前端已下架，shop_id 不再有預設歸屬
-alter table public.products alter column shop_id drop default;
-alter table public.transactions alter column shop_id drop default;
-alter table public.expenses alter column shop_id drop default;
-alter table public.customer_orders alter column shop_id drop default;
-alter table public.staff alter column shop_id drop default;
+-- 101 defaults intentionally remain. New clients always supply shop_id;
+-- other shops cannot use the 101 default because RLS checks membership.
+-- This protects existing cashier tabs that are still running the old JS.
 
 -- 過渡期輔助函式退場（此時已無任何政策或 RPC 使用）
 drop function if exists private.current_staff_id();
