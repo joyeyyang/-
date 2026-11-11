@@ -63,6 +63,7 @@ async function bootstrap() {
   const route = resolveRoute();
 
   if (route.kind === 'landing') {
+    document.title = '點餐小舖';
     root.render(
       <StrictMode>
         <LandingPage />
@@ -72,6 +73,7 @@ async function bootstrap() {
   }
 
   if (route.kind === 'createShop') {
+    document.title = '建立店家 | 點餐小舖';
     root.render(
       <StrictMode>
         <CreateShopPage />
@@ -95,6 +97,7 @@ async function bootstrap() {
     return;
   }
 
+  document.title = `${shop.name}園遊會結帳系統`;
   setCurrentShop(shop);
   configureStoreService(shop);
 

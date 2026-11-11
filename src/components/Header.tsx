@@ -44,13 +44,13 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Mobile-first compact top bar */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Brand Wordmark with SVG Minimalist Fruit Bowl */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-none">
           <FruitBowlSvg size={32} className="w-8 h-8 rounded-xl shadow-2xs" />
           <button
             onClick={() => onViewChange('pos')}
-            className="text-left leading-none"
+            className="text-left leading-none min-w-0"
           >
-            <span className="text-sm sm:text-base font-bold tracking-tight text-zinc-900 hover:text-stone-600 transition-colors block">
+            <span className="text-xs sm:text-base font-bold tracking-tight text-zinc-900 hover:text-stone-600 transition-colors block truncate">
               {getShopDisplayName()}
             </span>
             <span className="text-[10px] text-stone-500 font-medium hidden sm:block tracking-widest uppercase">
@@ -60,28 +60,28 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* 2 Core Navigation Views (Monochrome Minimalist Segmented Bar) */}
-        <nav className="flex items-center p-1 bg-stone-100 rounded-xl">
+        <nav className="flex items-center p-1 bg-stone-100 rounded-xl shrink-0">
           <button
             onClick={() => onViewChange('pos')}
-            className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap min-h-[36px] ${
+            className={`flex items-center gap-1.5 px-2 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap min-h-[36px] ${
               currentView === 'pos'
                 ? 'bg-zinc-900 text-white shadow-2xs font-bold'
                 : 'text-stone-600 hover:text-zinc-900'
             }`}
           >
-            <ShoppingBag className="w-3.5 h-3.5" />
+            <ShoppingBag className="w-3.5 h-3.5 hidden sm:block" />
             <span>組長結帳</span>
           </button>
           {canAccessAdmin && (
             <button
               onClick={() => onViewChange('admin')}
-              className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap min-h-[36px] ${
+              className={`flex items-center gap-1.5 px-2 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap min-h-[36px] ${
                 currentView === 'admin'
                   ? 'bg-zinc-900 text-white shadow-2xs font-bold'
                   : 'text-stone-600 hover:text-zinc-900'
               }`}
             >
-              <LayoutDashboard className="w-3.5 h-3.5" />
+              <LayoutDashboard className="w-3.5 h-3.5 hidden sm:block" />
               <span>管理員監看</span>
             </button>
           )}

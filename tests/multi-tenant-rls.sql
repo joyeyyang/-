@@ -63,8 +63,13 @@ insert into public.products(id,name,price,category,shop_id) values('rls-a-other'
 insert into public.transactions(id,shop_id,order_number,leader_id,leader_name,total_amount,cash_received,change_given,payment_method) values
 ('rls-a-cash',current_setting('test.a')::uuid,'#0001',(select id from public.staff where shop_id=current_setting('test.a')::uuid limit 1),'test',25,30,5,'cash'),
 ('rls-a-voucher',current_setting('test.a')::uuid,'#0002',(select id from public.staff where shop_id=current_setting('test.a')::uuid limit 1),'test',25,25,0,'voucher');
+insert into public.expenses(id,title,amount,category,recorded_by,shop_id) values('rls-a-exp','test',1,'fruits','test',current_setting('test.a')::uuid);
+select pg_temp.assert_ok((select count(*) from public.expenses where id='rls-a-exp')=1,'A sees own expense');
 select set_config('request.jwt.claim.sub',current_setting('test.uid_b'),true);
 select pg_temp.assert_ok(not exists(select 1 from public.products where shop_id<>current_setting('test.b')::uuid),'B cannot see A products');
+select pg_temp.assert_ok(not exists(select 1 from public.expenses where shop_id<>current_setting('test.b')::uuid),'B cannot see A expenses');
+insert into public.products(id,name,price,category,shop_id) values('rls-b-custom','test dessert',30,'custom:甜點',current_setting('test.b')::uuid);
+select pg_temp.assert_ok((select count(*) from public.products where id='rls-b-custom')=1,'B owns custom category product');
 select pg_temp.assert_ok(not exists(select 1 from public.customer_orders where shop_id<>current_setting('test.b')::uuid),'B cannot see A customer orders');
 select pg_temp.assert_ok(not exists(select 1 from public.transactions where shop_id<>current_setting('test.b')::uuid),'B cannot see A transactions');
 select pg_temp.assert_ok(not exists(select 1 from public.staff where shop_id<>current_setting('test.b')::uuid),'B cannot see A staff');
@@ -75,6 +80,22 @@ do $$ declare n integer; begin
  perform pg_temp.assert_ok(n=0,'B cannot update A product');
  delete from public.transactions where id='rls-a-cash'; get diagnostics n=row_count;
  perform pg_temp.assert_ok(n=0,'B cannot delete A transaction');
+end $$;
+-- A cannot forge a claim/reference to B's transaction or staff.
+select set_config('request.jwt.claim.sub',current_setting('test.uid_a'),true);
+select set_config('test.b_staff',(select claimed_by::text from public.customer_orders where false),true);
+reset role;
+select set_config('test.b_staff',(select id::text from public.staff where shop_id=current_setting('test.b')::uuid limit 1),true);
+set local role authenticated;
+do $$ begin
+ begin
+  update public.customer_orders set transaction_id='rls-b-cash' where shop_id=current_setting('test.a')::uuid;
+  raise exception 'cross-shop transaction reference passed';
+ exception when foreign_key_violation then null; end;
+ begin
+  update public.customer_orders set claimed_by=current_setting('test.b_staff')::uuid where shop_id=current_setting('test.a')::uuid;
+  raise exception 'cross-shop staff reference passed';
+ exception when foreign_key_violation then null; end;
 end $$;
 set local role anon;
 select pg_temp.assert_ok(jsonb_array_length(public.get_public_menu('test-a'))>0,'anon menu RPC works');

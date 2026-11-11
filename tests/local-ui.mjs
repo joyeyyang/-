@@ -34,6 +34,7 @@ try {
  if(tx.length!==1 || tx[0].paymentMethod!=='cash' || tx[0].totalAmount!==25 || tx[0].orderNumber!=='#101-0001')throw new Error('cash state incorrect');
  await page.setViewportSize({width:390,height:844});
  await page.getByRole('button',{name:/測試甜點/}).click();
+ if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw new Error('mobile page overflows');
  await page.screenshot({path:'test-results/local-custom-pos-mobile.png'});
  await page.goto('http://localhost:3101/test-local-b');
  await page.getByRole('heading',{name:'目前攤位菜單尚未建立品項'}).waitFor();
