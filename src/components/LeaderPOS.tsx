@@ -1,3 +1,4 @@
+import { categoryLabel } from '../lib/categories';
 import React, { useState } from 'react';
 import {
   ProductItem,
@@ -208,6 +209,7 @@ export const LeaderPOS: React.FC<LeaderPOSProps> = ({
     { id: 'addon', label: '特選加料' },
     { id: 'beverage', label: '冷飲良品' },
     { id: 'other', label: '其他' },
+    ...Array.from(new Set(products.map(p => p.category))).filter(c => !['bowl', 'addon', 'beverage', 'other'].includes(c)).map(c => ({ id: c, label: categoryLabel(c) })),
   ];
 
   const filteredProducts =

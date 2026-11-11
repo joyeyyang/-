@@ -61,15 +61,15 @@ end $$;
 -- Own-shop writes and payment records both work, numbers may repeat across shops.
 insert into public.products(id,name,price,category,shop_id) values('rls-a-other','test other',25,'other',current_setting('test.a')::uuid);
 insert into public.transactions(id,shop_id,order_number,leader_id,leader_name,total_amount,cash_received,change_given,payment_method) values
-('rls-a-cash',current_setting('test.a')::uuid,'#0001',(select id::text from public.staff where shop_id=current_setting('test.a')::uuid limit 1),'test',25,30,5,'cash'),
-('rls-a-voucher',current_setting('test.a')::uuid,'#0002',(select id::text from public.staff where shop_id=current_setting('test.a')::uuid limit 1),'test',25,25,0,'voucher');
+('rls-a-cash',current_setting('test.a')::uuid,'#0001',(select id from public.staff where shop_id=current_setting('test.a')::uuid limit 1),'test',25,30,5,'cash'),
+('rls-a-voucher',current_setting('test.a')::uuid,'#0002',(select id from public.staff where shop_id=current_setting('test.a')::uuid limit 1),'test',25,25,0,'voucher');
 select set_config('request.jwt.claim.sub',current_setting('test.uid_b'),true);
 select pg_temp.assert_ok(not exists(select 1 from public.products where shop_id<>current_setting('test.b')::uuid),'B cannot see A products');
 select pg_temp.assert_ok(not exists(select 1 from public.customer_orders where shop_id<>current_setting('test.b')::uuid),'B cannot see A customer orders');
 select pg_temp.assert_ok(not exists(select 1 from public.transactions where shop_id<>current_setting('test.b')::uuid),'B cannot see A transactions');
 select pg_temp.assert_ok(not exists(select 1 from public.staff where shop_id<>current_setting('test.b')::uuid),'B cannot see A staff');
 insert into public.transactions(id,shop_id,order_number,leader_id,leader_name,total_amount,cash_received,change_given,payment_method) values
-('rls-b-cash',current_setting('test.b')::uuid,'#0001',(select id::text from public.staff where shop_id=current_setting('test.b')::uuid limit 1),'test',25,25,0,'cash');
+('rls-b-cash',current_setting('test.b')::uuid,'#0001',(select id from public.staff where shop_id=current_setting('test.b')::uuid limit 1),'test',25,25,0,'cash');
 do $$ declare n integer; begin
  update public.products set price=999 where id='rls-a-other'; get diagnostics n=row_count;
  perform pg_temp.assert_ok(n=0,'B cannot update A product');

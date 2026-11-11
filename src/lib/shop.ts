@@ -54,7 +54,9 @@ export function resolveRoute(): RouteInfo {
   const segments = window.location.pathname
     .split('/')
     .filter(Boolean)
-    .map((s) => decodeURIComponent(s).toLowerCase());
+    .map((s) => {
+      try { return decodeURIComponent(s).toLowerCase(); } catch { return s.toLowerCase(); }
+    });
 
   if (slugFromHost) {
     // 子網域模式：/<…>/order 是點餐頁，其餘是店內系統

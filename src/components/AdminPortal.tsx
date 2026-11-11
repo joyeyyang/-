@@ -1,3 +1,4 @@
+import { DEFAULT_CATEGORIES, categoryLabel } from '../lib/categories';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { getShopDisplayName } from '../lib/shop';
 import {
@@ -415,7 +416,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         id: editingProduct ? editingProduct.id : undefined,
         name: productForm.name.trim(),
         price: Number(productForm.price),
-        category: productForm.category,
+        category: productForm.category.startsWith('custom:') ? `custom:${productForm.category.slice(7).trim()}` : productForm.category,
         description: productForm.description.trim() || undefined,
         isAvailable: productForm.isAvailable,
         popular: productForm.popular,
@@ -907,13 +908,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     <div className="flex items-start justify-between gap-1">
                       <div>
                         <span className="text-[10px] text-stone-500 font-semibold block">
-                          {p.category === 'bowl'
-                            ? '經典水果碗'
-                            : p.category === 'addon'
-                            ? '特選加料'
-                            : p.category === 'other'
-                            ? '其他'
-                            : '冷飲良品'}
+                          {categoryLabel(p.category)}
                         </span>
                         <h3 className="font-bold text-zinc-900 text-sm">{p.name}</h3>
                       </div>
@@ -1334,11 +1329,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 <div>
                   <label className="block font-semibold text-zinc-800 mb-1">分類</label>
                   <select
-                    value={productForm.category}
+                    value={DEFAULT_CATEGORIES[productForm.category] ? productForm.category : '__custom__'}
                     onChange={(e) =>
                       setProductForm({
                         ...productForm,
-                        category: e.target.value as ProductCategory,
+                        category: e.target.value === '__custom__' ? 'custom:' : e.target.value,
                       })
                     }
                     className="w-full px-3 py-2 border border-stone-200 rounded-xl"
@@ -1347,7 +1342,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     <option value="addon">特選加料</option>
                     <option value="beverage">冷飲良品</option>
                     <option value="other">其他</option>
+                    {Array.from(new Set(products.map(p => p.category))).filter(c => !DEFAULT_CATEGORIES[c]).map(c => <option key={c} value={c}>{categoryLabel(c)}</option>)}
+                    <option value="__custom__">自訂分類</option>
                   </select>
+                  {!DEFAULT_CATEGORIES[productForm.category] && (
+                    <input aria-label="自訂分類名稱" required maxLength={40} placeholder="例如：主餐、甜點"
+                      value={productForm.category.replace(/^custom:/, '')}
+                      onChange={e => setProductForm({ ...productForm, category: `custom:${e.target.value}` })}
+                      className="mt-2 w-full px-3 py-2 border border-stone-200 rounded-xl" />
+                  )}
                 </div>
               </div>
 

@@ -17,7 +17,7 @@ export interface UserProfile {
   isActive?: boolean;
 }
 
-export type ProductCategory = 'bowl' | 'addon' | 'beverage' | 'other';
+export type ProductCategory = string;
 
 export interface ProductItem {
   id: string;

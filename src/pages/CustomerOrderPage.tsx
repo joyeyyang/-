@@ -1,3 +1,4 @@
+import { categoryLabel } from '../lib/categories';
 import React, { useEffect, useMemo, useState } from 'react';
 import { getShopDisplayName } from '../lib/shop';
 import {
@@ -20,13 +21,6 @@ import {
   listPublicMenu,
   type CustomerOrder,
 } from '../services/customerOrderService';
-
-const CATEGORY_LABELS: Record<ProductCategory, string> = {
-  bowl: '經典水果碗',
-  addon: '特選加料',
-  beverage: '冷飲良品',
-  other: '其他',
-};
 
 interface DraftLine {
   product: ProductItem;
@@ -250,7 +244,7 @@ export const CustomerOrderPage: React.FC = () => {
           grouped.map(([category, items]) => (
             <section key={category} className="space-y-2.5">
               <h2 className="text-xs font-bold text-stone-500 tracking-wider uppercase">
-                {CATEGORY_LABELS[category] ?? category}
+                {categoryLabel(category)}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {items.map((product) => {
