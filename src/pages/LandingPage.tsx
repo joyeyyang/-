@@ -88,6 +88,12 @@ export const LandingPage: React.FC = () => {
         <div className="w-full max-w-md space-y-6">
           <div className="flex flex-col items-center text-center space-y-3">
             <FruitBowlSvg size={56} className="w-14 h-14 rounded-2xl shadow-2xs" />
+            <div className="space-y-1">
+              <p className="text-[11px] font-semibold tracking-[0.35em] text-stone-400">作者</p>
+              <p className="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 leading-tight">
+                楊知頤、林中取
+              </p>
+            </div>
             <div>
               <h1 className="text-xl font-bold tracking-tight text-zinc-900">{PLATFORM_NAME}</h1>
               <p className="text-xs text-stone-500 mt-1 leading-relaxed">
