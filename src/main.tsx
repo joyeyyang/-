@@ -129,11 +129,17 @@ async function bootstrap() {
   root.render(
     <>
       {route.kind === 'customerOrder' ? (
-        <CustomerOrderPage />
+        <>
+          <CustomerOrderPage />
+          {/* 點餐頁底部有固定購物車列，頁尾預留空間避免被遮住 */}
+          <SiteFooter className="pb-28" />
+        </>
       ) : (
-        <App shop={shop} />
+        <>
+          <App shop={shop} />
+          <SiteFooter />
+        </>
       )}
-      <SiteFooter />
     </>
   );
 }
