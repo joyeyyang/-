@@ -4,6 +4,7 @@ import App from './App.tsx';
 import { CustomerOrderPage } from './pages/CustomerOrderPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
 import { CreateShopPage } from './pages/CreateShopPage.tsx';
+import { SiteFooter } from './components/SiteFooter.tsx';
 import { configureStoreService } from './services/storeService.ts';
 import {
   fetchShopBySlug,
@@ -68,6 +69,7 @@ async function bootstrap() {
     root.render(
       <StrictMode>
         <LandingPage />
+        <SiteFooter />
       </StrictMode>
     );
     return;
@@ -78,13 +80,19 @@ async function bootstrap() {
     root.render(
       <StrictMode>
         <CreateShopPage />
+        <SiteFooter />
       </StrictMode>
     );
     return;
   }
 
   // 需要店家的頁面：先解析店家，設定好資料服務再渲染
-  root.render(<LoadingScreen />);
+  root.render(
+    <>
+      <LoadingScreen />
+      <SiteFooter />
+    </>
+  );
 
   let shop: ShopInfo | null = null;
   try {
@@ -92,17 +100,25 @@ async function bootstrap() {
   } catch (err) {
     console.error('[bootstrap] 讀取店家失敗', err);
     root.render(
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-stone-50 px-4 text-center">
-        <p className="text-sm font-semibold">暫時無法讀取店家，請稍後再試</p>
-        <button className="rounded-xl bg-zinc-900 px-4 py-2 text-sm text-white" onClick={() => window.location.reload()}>重新載入</button>
-      </div>
+      <>
+        <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-stone-50 px-4 text-center">
+          <p className="text-sm font-semibold">暫時無法讀取店家，請稍後再試</p>
+          <button className="rounded-xl bg-zinc-900 px-4 py-2 text-sm text-white" onClick={() => window.location.reload()}>重新載入</button>
+        </div>
+        <SiteFooter />
+      </>
     );
     return;
   }
 
   if (!shop) {
     document.title = '找不到店家 | 點餐小舖';
-    root.render(<ShopNotFound slug={route.slug} />);
+    root.render(
+      <>
+        <ShopNotFound slug={route.slug} />
+        <SiteFooter />
+      </>
+    );
     return;
   }
 
@@ -111,11 +127,14 @@ async function bootstrap() {
   configureStoreService(shop);
 
   root.render(
-    route.kind === 'customerOrder' ? (
-      <CustomerOrderPage />
-    ) : (
-      <App shop={shop} />
-    )
+    <>
+      {route.kind === 'customerOrder' ? (
+        <CustomerOrderPage />
+      ) : (
+        <App shop={shop} />
+      )}
+      <SiteFooter />
+    </>
   );
 }
 
